@@ -6,16 +6,29 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Webkul\Marketplace\Console\Commands\AuditProductOwnership;
 use Webkul\Marketplace\Http\Middleware\EnsureVendorContext;
+use Webkul\Marketplace\Http\Middleware\ScopeVendorOperatorProductConsole;
 use Webkul\Marketplace\Listeners\AllocateCompanyFeeToInvoice;
 use Webkul\Marketplace\Listeners\ApplyCompanyPlatformFeeToCart;
+use Webkul\Marketplace\Listeners\AssignProductOwnershipOnCreate;
 use Webkul\Marketplace\Listeners\CreateMarketplacePaymentPlan;
 use Webkul\Marketplace\Listeners\FinancializeMarketplaceOrder;
-use Webkul\Marketplace\Listeners\RevalidateVendorOfferQuantity;
+use Webkul\Marketplace\Listeners\GuardMarketplaceCartAdd;
+use Webkul\Marketplace\Listeners\ScopeProductDataGrid;
+use Webkul\Marketplace\Listeners\SyncMarketplaceCartSnapshot;
+use Webkul\Marketplace\Listeners\SyncProductFamilyOwnership;
 use Webkul\Marketplace\Models\Vendor;
 use Webkul\Marketplace\Policies\VendorPolicy;
+use Webkul\Marketplace\Services\ProductOwnershipService;
+use Webkul\Marketplace\Type\MarketplaceAwareConfigurable;
+use Webkul\Marketplace\Type\MarketplaceAwareDownloadable;
 use Webkul\Marketplace\Type\MarketplaceAwareSimple;
+use Webkul\Marketplace\Type\MarketplaceAwareVirtual;
+use Webkul\Product\Type\Configurable;
+use Webkul\Product\Type\Downloadable;
 use Webkul\Product\Type\Simple;
+use Webkul\Product\Type\Virtual;
 
 /**
  * Registers the vendor-scoped authorization boundary, routes, views and ACL.
@@ -32,14 +45,18 @@ class MarketplaceServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(dirname(__DIR__).'/Config/admin/acl.php', 'acl');
         $this->mergeConfigFrom(dirname(__DIR__).'/Config/system.php', 'core');
 
+        $this->app->singleton(ProductOwnershipService::class);
+
         /**
-         * Same container-rebinding pattern B2B Suite itself uses for
-         * ProductRepository/Customer (see B2BSuiteManager) — never edits
-         * Webkul\Product\Type\Simple. Only affects cart-item identity/price
-         * when `vendor_product_id` is present in the submitted data (see
-         * MarketplaceAwareSimple); every other Simple product is unaffected.
+         * Same container-rebinding pattern B2B Suite itself uses — the core
+         * product types are never edited. The subclasses only add the
+         * ownership check to Bagisto's cart-item validation; pricing and
+         * inventory stay Bagisto's (see EnforcesMarketplaceOwnership).
          */
         $this->app->bind(Simple::class, MarketplaceAwareSimple::class);
+        $this->app->bind(Configurable::class, MarketplaceAwareConfigurable::class);
+        $this->app->bind(Virtual::class, MarketplaceAwareVirtual::class);
+        $this->app->bind(Downloadable::class, MarketplaceAwareDownloadable::class);
     }
 
     public function boot(): void
@@ -48,17 +65,55 @@ class MarketplaceServiceProvider extends ServiceProvider
 
         $this->app['router']->aliasMiddleware('vendor.context', EnsureVendorContext::class);
 
+        /**
+         * Ownership boundary for Bagisto's admin product console. Appended to
+         * the `web` group so it covers Bagisto's own admin routes without
+         * editing them; it is a no-op outside admin routes. Registered on the
+         * HTTP kernel (not only the router), because the kernel re-syncs its
+         * own middleware groups onto the router when it handles a request.
+         */
+        $this->app->make(\Illuminate\Contracts\Http\Kernel::class)
+            ->appendMiddlewareToGroup('web', ScopeVendorOperatorProductConsole::class);
+
         Route::middleware('web')->group(dirname(__DIR__).'/Routes/web.php');
 
         $this->loadViewsFrom(dirname(__DIR__).'/Resources/views', 'marketplace');
 
         $this->loadTranslationsFrom(dirname(__DIR__).'/Resources/lang', 'marketplace');
 
-        Event::listen('checkout.cart.update.before', RevalidateVendorOfferQuantity::class);
+        if ($this->app->runningInConsole()) {
+            $this->commands([AuditProductOwnership::class]);
+        }
+
+        /**
+         * Product ownership (Bagisto's admin product controller events).
+         */
+        Event::listen('catalog.product.create.after', AssignProductOwnershipOnCreate::class);
+        Event::listen('catalog.product.update.after', SyncProductFamilyOwnership::class);
+        Event::listen('datagrid.product_data_grid.columns.prepare.after', [ScopeProductDataGrid::class, 'addOwnerColumn']);
+        Event::listen('datagrid.product_data_grid.query_builder.prepare.after', [ScopeProductDataGrid::class, 'scopeQuery']);
+
+        /**
+         * Cart / checkout.
+         */
+        Event::listen('checkout.cart.add.before', GuardMarketplaceCartAdd::class);
+        Event::listen('checkout.cart.collect.totals.before', SyncMarketplaceCartSnapshot::class);
         Event::listen('checkout.cart.collect.totals.after', ApplyCompanyPlatformFeeToCart::class);
         Event::listen('checkout.order.save.after', FinancializeMarketplaceOrder::class);
         Event::listen('checkout.order.save.after', CreateMarketplacePaymentPlan::class);
         Event::listen('sales.invoice.save.after', AllocateCompanyFeeToInvoice::class);
+
+        /**
+         * Admin product console: ownership panel on the edit page and owner
+         * picker in the create dialog (Bagisto's own view hooks).
+         */
+        Event::listen('bagisto.admin.catalog.product.edit.before', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::admin.catalog.products.ownership');
+        });
+
+        Event::listen('bagisto.admin.catalog.products.create_form.general.controls.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::admin.catalog.products.create-owner');
+        });
 
         /**
          * Read-only marketplace panel on the existing admin order-item
@@ -78,4 +133,3 @@ class MarketplaceServiceProvider extends ServiceProvider
         });
     }
 }
-

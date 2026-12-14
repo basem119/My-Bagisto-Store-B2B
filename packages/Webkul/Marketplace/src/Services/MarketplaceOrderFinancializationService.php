@@ -112,9 +112,16 @@ class MarketplaceOrderFinancializationService
             }
 
             $basisPrecision = $this->discountedLineBasis($item);
-            $rate = FinancialRate::normalize($vendor->commission_rate ?? core()->getConfigData('marketplace.financial.default_vendor_commission_rate') ?? '0');
-            $basisMinor = EgpAmount::precisionUnitsToMinorUnits($basisPrecision);
-            $commissionMinor = FinancialRate::percentOfPrecisionUnits($basisPrecision, $rate);
+
+            if ($vendor->isSystem()) {
+                // The Platform sells its own products: it keeps the whole line. Floor to whole
+                // piastres so the commission can never exceed the four-decimal basis.
+                $rate = FinancialRate::normalize('100');
+                $commissionMinor = intdiv($basisPrecision, 100);
+            } else {
+                $rate = FinancialRate::normalize($vendor->commission_rate ?? core()->getConfigData('marketplace.financial.default_vendor_commission_rate') ?? '0');
+                $commissionMinor = FinancialRate::percentOfPrecisionUnits($basisPrecision, $rate);
+            }
 
             if ($commissionMinor * 100 > $basisPrecision) {
                 throw new MarketplaceFinancializationException("Commission exceeds discounted value for order item #{$item->id}.");

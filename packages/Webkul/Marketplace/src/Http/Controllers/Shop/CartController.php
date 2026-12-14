@@ -8,11 +8,8 @@ use Webkul\Marketplace\Services\MarketplaceCartService;
 use Webkul\Shop\Http\Controllers\Controller;
 
 /**
- * The marketplace's own add-to-cart entry point — distinct from Bagisto's
- * generic `/cart/add`, since a marketplace add must resolve/validate a
- * specific vendor offer first. Delegates all actual cart persistence to
- * MarketplaceCartService -> Bagisto's Cart facade; holds no cart logic
- * itself.
+ * Marketplace add-to-cart form target. Holds no cart logic: validation is
+ * in MarketplaceCartService and persistence in Bagisto's Cart.
  */
 class CartController extends Controller
 {
@@ -23,15 +20,16 @@ class CartController extends Controller
     public function store(AddVendorOfferToCartRequest $request)
     {
         try {
-            $this->cartService->addOfferToCart(
-                (int) $request->validated('vendor_product_id'),
+            $this->cartService->addToCart(
                 (int) $request->validated('product_id'),
                 (int) $request->validated('quantity'),
+                $request->only(['selected_configurable_option', 'super_attribute']),
+                $request->filled('vendor_product_id') ? (int) $request->validated('vendor_product_id') : null,
             );
         } catch (VendorOfferValidationException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('shop.checkout.cart.index')->with('success', 'Added to cart.');
+        return redirect()->route('shop.checkout.cart.index')->with('success', trans('shop::app.checkout.cart.item-add-to-cart'));
     }
 }

@@ -176,6 +176,10 @@ class VendorService
 
     protected function guardTransition(Vendor $vendor, VendorStatus $to): void
     {
+        if ($vendor->isSystem()) {
+            throw new InvalidVendorStatusTransitionException('The Platform vendor has no status lifecycle.');
+        }
+
         if (! $vendor->status->canTransitionTo($to)) {
             throw new InvalidVendorStatusTransitionException(
                 "Cannot transition vendor #{$vendor->id} from {$vendor->status->value} to {$to->value}."

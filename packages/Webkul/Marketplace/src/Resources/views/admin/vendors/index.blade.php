@@ -15,6 +15,7 @@
                 <tr>
                     <th class="border-b p-2">ID</th>
                     <th class="border-b p-2">Name</th>
+                    <th class="border-b p-2">@lang('marketplace::app.admin.vendors.index.type')</th>
                     <th class="border-b p-2">Email</th>
                     <th class="border-b p-2">Status</th>
                     <th class="border-b p-2"></th>
@@ -25,6 +26,7 @@
                     <tr>
                         <td class="border-b p-2">{{ $vendor->id }}</td>
                         <td class="border-b p-2">{{ $vendor->name }}</td>
+                        <td class="border-b p-2">{{ $vendor->isSystem() ? trans('marketplace::app.admin.ownership.platform') : trans('marketplace::app.admin.ownership.vendor') }}</td>
                         <td class="border-b p-2">{{ $vendor->email }}</td>
                         <td class="border-b p-2">{{ $vendor->status->label() }}</td>
                         <td class="border-b p-2">

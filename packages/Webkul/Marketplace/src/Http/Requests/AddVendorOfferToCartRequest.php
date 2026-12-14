@@ -5,8 +5,10 @@ namespace Webkul\Marketplace\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Shape validation only — existence/eligibility/ownership/quantity-available
- * are business invariants enforced by MarketplaceCartService, not here.
+ * Shape validation only — ownership, listing, vendor status, Bagisto
+ * inventory and configurable option checks are enforced by
+ * MarketplaceCartService and Bagisto's cart. `vendor_product_id` is
+ * optional and only kept for backward compatibility with old forms.
  */
 class AddVendorOfferToCartRequest extends FormRequest
 {
@@ -18,9 +20,11 @@ class AddVendorOfferToCartRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'vendor_product_id' => ['required', 'integer', 'exists:marketplace_vendor_products,id'],
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'quantity' => ['required', 'integer', 'min:1'],
+            'vendor_product_id' => ['nullable', 'integer'],
+            'selected_configurable_option' => ['nullable', 'integer'],
+            'super_attribute' => ['nullable', 'array'],
         ];
     }
 }

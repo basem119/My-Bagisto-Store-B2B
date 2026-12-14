@@ -7,17 +7,34 @@
         <h1 class="mb-6 text-2xl font-medium">@lang('marketplace::app.shop.index.title')</h1>
 
         <form method="GET" class="mb-6 flex gap-4">
-            <input type="text" name="q" value="{{ request('q') }}" placeholder="Search products" class="rounded border p-2">
-            <button type="submit" class="secondary-button">Search</button>
+            <input
+                type="text"
+                name="q"
+                value="{{ request('q') }}"
+                placeholder="@lang('marketplace::app.shop.index.search-placeholder')"
+                class="rounded-lg border border-zinc-200 px-4 py-2"
+            >
+
+            <button type="submit" class="secondary-button">@lang('marketplace::app.shop.index.search-btn')</button>
         </form>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            @forelse ($products as $product)
-                <a href="{{ route('marketplace.shop.products.show', $product->url_key) }}" class="block rounded border p-4 hover:shadow">
-                    <p class="font-medium">{{ $product->name }}</p>
-                    <p class="text-gray-600">@lang('marketplace::app.shop.index.from') {{ core()->formatPrice($product->from_price) }}</p>
-                    <p class="text-sm text-gray-500">
-                        {{ trans_choice('marketplace::app.shop.index.vendor-count', $product->vendor_count, ['count' => $product->vendor_count]) }}
+            @forelse ($products as $row)
+                <a
+                    href="{{ route('marketplace.shop.products.show', $row->url_key) }}"
+                    class="block rounded-xl border border-zinc-200 p-4 hover:shadow"
+                >
+                    <p class="font-medium">{{ $row->name }}</p>
+
+                    @if ($row->product)
+                        {{-- Bagisto's own price rendering: base/customer-group/catalog-rule price. --}}
+                        <div class="mt-1 text-zinc-700">
+                            {!! $row->product->getTypeInstance()->getPriceHtml() !!}
+                        </div>
+                    @endif
+
+                    <p class="mt-2 text-sm text-zinc-500">
+                        @lang('marketplace::app.shop.index.sold-by', ['vendor' => $row->vendor_name])
                     </p>
                 </a>
             @empty

@@ -5,11 +5,14 @@ namespace Webkul\Marketplace\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Webkul\Admin\Http\Controllers\Controller;
+use Webkul\Marketplace\Exceptions\VendorMembershipException;
 use Webkul\Marketplace\Http\Requests\VendorStatusActionRequest;
 use Webkul\Marketplace\Models\Vendor;
 use Webkul\Marketplace\Repositories\VendorRepository;
 use Webkul\Marketplace\Services\VendorMembershipService;
+use Webkul\Marketplace\Services\VendorOperatorService;
 use Webkul\Marketplace\Services\VendorService;
+use Webkul\User\Models\Admin;
 
 /**
  * Platform-admin vendor lifecycle management. All status changes go through
@@ -21,6 +24,7 @@ class VendorController extends Controller
         protected VendorRepository $vendorRepository,
         protected VendorService $vendorService,
         protected VendorMembershipService $membershipService,
+        protected VendorOperatorService $operatorService,
     ) {}
 
     public function index(): View
@@ -36,6 +40,8 @@ class VendorController extends Controller
             'vendor' => $vendor,
             'members' => $this->membershipService->listMembers($vendor),
             'statusHistories' => $vendor->statusHistories()->latest()->get(),
+            'operators' => $vendor->operators()->with('admin')->get(),
+            'ownedProductCount' => $vendor->products()->count(),
         ]);
     }
 
@@ -79,6 +85,38 @@ class VendorController extends Controller
 
         return redirect()->route('marketplace.admin.vendors.view', $vendor->id)
             ->with('success', trans('marketplace::app.admin.vendors.view.commission-rate-updated'));
+    }
+
+    /**
+     * Link an existing Bagisto admin account to this vendor as a product
+     * console operator (see VendorOperatorService).
+     */
+    public function linkOperator(Request $request, Vendor $vendor)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'exists:admins,email'],
+        ]);
+
+        try {
+            $this->operatorService->link($vendor, Admin::query()->where('email', $data['email'])->firstOrFail(), $this->currentAdminId());
+        } catch (VendorMembershipException $e) {
+            return redirect()->route('marketplace.admin.vendors.view', $vendor->id)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('marketplace.admin.vendors.view', $vendor->id)
+            ->with('success', trans('marketplace::app.admin.vendors.view.operator-linked'));
+    }
+
+    public function unlinkOperator(Vendor $vendor, int $adminId)
+    {
+        try {
+            $this->operatorService->unlink($vendor, Admin::query()->findOrFail($adminId));
+        } catch (VendorMembershipException $e) {
+            return redirect()->route('marketplace.admin.vendors.view', $vendor->id)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('marketplace.admin.vendors.view', $vendor->id)
+            ->with('success', trans('marketplace::app.admin.vendors.view.operator-unlinked'));
     }
 
     protected function currentAdminId(): ?int

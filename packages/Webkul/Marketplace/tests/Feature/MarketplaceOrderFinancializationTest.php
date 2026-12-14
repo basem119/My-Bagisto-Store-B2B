@@ -148,6 +148,21 @@ function phase12bOrder(B2BCustomer $customer, array $items, array $totals): Orde
     return $order->fresh();
 }
 
+/**
+ * A minimal catalog product of its own: each Marketplace product has exactly
+ * one owner, so fixtures must not share one existing product between vendors.
+ */
+function phase12bProductId(): int
+{
+    return DB::table('products')->insertGetId([
+        'sku' => 'p12b-'.str()->lower(str()->random(12)),
+        'type' => 'simple',
+        'attribute_family_id' => 1,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
 function phase12bFeeSnapshot(string $rate, int $discountedSubtotalPrecision): array
 {
     return [
@@ -198,7 +213,7 @@ it('rounds a discounted four-decimal subtotal only after aggregation', function 
 it('adds a non-taxable company fee to the saved Bagisto cart grand total and snapshots its rate', function () {
     $company = phase12bCustomer('company');
     phase12bConfig('marketplace.financial.company_fee_rate', '100');
-    $productId = DB::table('products')->value('id');
+    $productId = phase12bProductId();
     expect($productId)->not->toBeNull();
 
     $cart = Cart::create([
@@ -258,7 +273,7 @@ it('financializes one multi-vendor order using historical item identity and disc
     $vendorB = phase12bVendor('Current Vendor B');
     $offerIdA = VendorProduct::create([
         'vendor_id' => $vendorA->id,
-        'product_id' => DB::table('products')->value('id'),
+        'product_id' => phase12bProductId(),
         'vendor_sku' => 'LIVE-A',
         'price' => '5000',
         'quantity' => 4,
@@ -266,7 +281,7 @@ it('financializes one multi-vendor order using historical item identity and disc
     ])->id;
     $offerIdB = VendorProduct::create([
         'vendor_id' => $vendorB->id,
-        'product_id' => DB::table('products')->orderByDesc('id')->value('id'),
+        'product_id' => phase12bProductId(),
         'vendor_sku' => 'LIVE-B',
         'price' => '3000',
         'quantity' => 5,
@@ -365,7 +380,7 @@ it('allocates the historical company fee across partial Bagisto invoices without
     $vendor = phase12bVendor('Invoice Vendor', '10');
     $offerId = VendorProduct::create([
         'vendor_id' => $vendor->id,
-        'product_id' => DB::table('products')->value('id'),
+        'product_id' => phase12bProductId(),
         'vendor_sku' => 'INVOICE-SKU',
         'price' => '7500',
         'quantity' => 10,

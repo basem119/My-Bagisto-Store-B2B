@@ -47,6 +47,20 @@ return [
         'route' => 'marketplace.admin.vendor-products.index',
         'sort' => 6,
     ], [
+        // Change a product's owner (platform admins) or listing status (vendor operators: own products only).
+        'key' => 'marketplace.vendor_products.update',
+        'name' => 'marketplace::app.admin.acl.product-ownership',
+        'route' => 'marketplace.admin.products.ownership.update',
+        'sort' => 1,
+    ], [
+        'key' => 'marketplace.vendors.operators',
+        'name' => 'marketplace::app.admin.acl.operators',
+        'route' => [
+            'marketplace.admin.vendors.operators.store',
+            'marketplace.admin.vendors.operators.destroy',
+        ],
+        'sort' => 6,
+    ], [
         'key' => 'marketplace.vendor_orders',
         'name' => 'marketplace::app.admin.acl.vendor-orders',
         'route' => 'marketplace.admin.vendor-orders.index',

@@ -4,70 +4,61 @@
     </x-slot>
 
     <div class="mx-4 flex-auto max-md:mx-6 max-sm:mx-4">
-        <div class="mb-6 flex items-center justify-between">
+        <div class="mb-6 flex items-center justify-between gap-4 max-sm:flex-wrap">
             <h2 class="text-2xl font-medium max-sm:text-base">@lang('marketplace::app.vendor.products.title')</h2>
 
-            <a href="{{ route('marketplace.vendor.products.create', $vendor->slug) }}" class="primary-button">
-                @lang('marketplace::app.vendor.products.add-btn')
+            <a href="{{ route('admin.catalog.products.index') }}" class="primary-button" target="_blank" rel="noopener">
+                @lang('marketplace::app.vendor.products.console-btn')
             </a>
         </div>
 
-        @if (session('success'))
-            <div class="mb-4 rounded bg-green-50 p-4 text-green-700">{{ session('success') }}</div>
-        @endif
+        <div class="mb-6 rounded-xl border border-zinc-200 p-4 text-sm text-zinc-600">
+            <p class="mb-2">@lang('marketplace::app.vendor.products.console-info')</p>
 
-        @if ($errors->any())
-            <div class="mb-4 rounded bg-red-50 p-4 text-red-700">
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+            @if ($operators->isEmpty())
+                <p class="font-medium text-amber-700">@lang('marketplace::app.vendor.products.no-console-account')</p>
+            @else
+                <p>
+                    @lang('marketplace::app.vendor.products.console-accounts'):
+                    {{ $operators->map(fn ($operator) => $operator->admin?->email)->filter()->implode(', ') }}
+                </p>
+            @endif
+        </div>
 
         <table class="mb-8 w-full text-left">
             <thead>
                 <tr>
-                    <th class="border-b p-2">Product</th>
-                    <th class="border-b p-2">Product SKU</th>
-                    <th class="border-b p-2">Vendor SKU</th>
-                    <th class="border-b p-2">Price</th>
-                    <th class="border-b p-2">Quantity</th>
-                    <th class="border-b p-2">Status</th>
-                    <th class="border-b p-2">Updated</th>
-                    <th class="border-b p-2"></th>
+                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.product')</th>
+                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.sku')</th>
+                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.type')</th>
+                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.price')</th>
+                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.stock')</th>
+                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.enabled')</th>
+                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.listing')</th>
                 </tr>
             </thead>
+
             <tbody>
-                @forelse ($offers as $offer)
+                @forelse ($ownerships as $ownership)
+                    @php($product = $ownership->product)
+
                     <tr>
-                        <td class="border-b p-2">{{ $offer->product?->name ?? '—' }}</td>
-                        <td class="border-b p-2">{{ $offer->product?->sku }}</td>
-                        <td class="border-b p-2">{{ $offer->vendor_sku }}</td>
-                        <td class="border-b p-2">{{ $offer->price }}</td>
-                        <td class="border-b p-2">{{ $offer->quantity }}</td>
-                        <td class="border-b p-2">{{ $offer->status->value }}</td>
-                        <td class="border-b p-2">{{ $offer->updated_at }}</td>
-                        <td class="border-b p-2 flex gap-2">
-                            <a href="{{ route('marketplace.vendor.products.edit', [$vendor->slug, $offer->id]) }}" class="text-blue-600">
-                                @lang('marketplace::app.vendor.products.edit-btn')
-                            </a>
-                            <form method="POST" action="{{ route('marketplace.vendor.products.destroy', [$vendor->slug, $offer->id]) }}">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-red-600">@lang('marketplace::app.vendor.products.remove-btn')</button>
-                            </form>
-                        </td>
+                        <td class="border-b p-2">{{ $product?->name ?? $product?->sku }}</td>
+                        <td class="border-b p-2">{{ $product?->sku }}</td>
+                        <td class="border-b p-2">{{ $product?->type }}</td>
+                        <td class="border-b p-2">{!! $product?->getTypeInstance()->getPriceHtml() !!}</td>
+                        <td class="border-b p-2">{{ $product?->getTypeInstance()->totalQuantity() }}</td>
+                        <td class="border-b p-2">{{ $product?->status ? __('marketplace::app.common.yes') : __('marketplace::app.common.no') }}</td>
+                        <td class="border-b p-2">@lang('marketplace::app.listing-status.'.$ownership->status->value)</td>
                     </tr>
                 @empty
                     <tr>
-                        <td class="border-b p-2" colspan="8">No offers yet.</td>
+                        <td class="border-b p-2" colspan="7">@lang('marketplace::app.vendor.products.empty')</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
 
-        {{ $offers->links() }}
+        {{ $ownerships->links() }}
     </div>
 </x-shop::layouts.account>

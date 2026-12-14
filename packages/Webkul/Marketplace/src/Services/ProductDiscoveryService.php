@@ -3,21 +3,24 @@
 namespace Webkul\Marketplace\Services;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Webkul\Marketplace\Enums\VendorProductStatus;
 use Webkul\Marketplace\Enums\VendorStatus;
+use Webkul\Marketplace\Enums\VendorType;
 use Webkul\Marketplace\Models\VendorProduct;
 use Webkul\Product\Contracts\Product;
 use Webkul\Product\Repositories\ProductRepository;
 
 /**
- * Read-only marketplace discovery/storefront layer — composes the existing
- * Bagisto Product, the existing `product_flat` eligibility signals, and
- * Phase 7's VendorProduct offers. Never duplicates Product data; never
- * writes anything. See docs/architecture/marketplace-domain.md for the
- * eligibility rule this enforces and why it deliberately does NOT require
- * `product_flat.visible_individually`.
+ * Read-only Marketplace discovery. One row per top-level Bagisto product
+ * that has exactly one owner (guaranteed by the unique ownership index),
+ * is listed, is enabled in Bagisto for the current channel/locale, and
+ * whose owner can sell (the Platform, or an active regular vendor).
+ *
+ * There is no vendor-offer aggregation anymore: no MIN price, no vendor
+ * count. Prices are rendered from Bagisto's own price types in the views.
+ * Variants are never listed on their own; they are bought through their
+ * configurable parent.
  */
 class ProductDiscoveryService
 {
@@ -26,24 +29,28 @@ class ProductDiscoveryService
     ) {}
 
     /**
-     * One row per eligible Bagisto product (never one row per vendor offer),
-     * with the lowest eligible vendor price and a count of eligible vendors.
      * `$filters` may contain `category_id`, `vendor_id`, `q` (name search).
+     * Each row carries `product_id`, `name`, `url_key`, `type`, `vendor_id`,
+     * `vendor_name`, `vendor_type` and the Bagisto `product` model.
      */
     public function paginateEligibleProducts(array $filters = [], int $perPage = 12): LengthAwarePaginator
     {
-        $query = $this->eligibleOffersQuery()
+        $query = $this->eligibleProductsQuery()
             ->select([
                 'pf.product_id',
                 'pf.name',
                 'pf.url_key',
-                DB::raw('MIN(vp.price) as from_price'),
-                DB::raw('COUNT(DISTINCT vp.vendor_id) as vendor_count'),
+                'pf.type',
+                'v.id as vendor_id',
+                'v.name as vendor_name',
+                'v.type as vendor_type',
             ]);
 
         if (! empty($filters['category_id'])) {
-            $query->join('product_categories as pc', 'pc.product_id', '=', 'vp.product_id')
-                ->where('pc.category_id', $filters['category_id']);
+            $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))
+                ->from('product_categories as pc')
+                ->whereColumn('pc.product_id', 'vp.product_id')
+                ->where('pc.category_id', $filters['category_id']));
         }
 
         if (! empty($filters['vendor_id'])) {
@@ -54,69 +61,46 @@ class ProductDiscoveryService
             $query->where('pf.name', 'like', '%'.$filters['q'].'%');
         }
 
-        return $query
-            ->groupBy('pf.product_id', 'pf.name', 'pf.url_key')
-            ->orderBy('pf.name')
-            ->paginate($perPage);
+        $paginator = $query->orderBy('pf.name')->paginate($perPage);
+
+        $products = $this->productRepository
+            ->findWhereIn('id', $paginator->getCollection()->pluck('product_id')->all())
+            ->keyBy('id');
+
+        $paginator->getCollection()->transform(function ($row) use ($products) {
+            $row->product = $products->get($row->product_id);
+
+            return $row;
+        });
+
+        return $paginator;
     }
 
     /**
-     * Resolves a product by its existing Bagisto `url_key` — only if it is
-     * both a real, enabled product AND currently has at least one eligible
-     * vendor offer. Returns null for either case (never leaks an otherwise-
-     * disabled/offer-less product just because the URL guesses correctly).
+     * Resolves a product by its Bagisto `url_key`, only if it is currently
+     * an eligible Marketplace product. Returns null otherwise (an unlisted
+     * or unowned product never leaks through a guessed URL).
      */
     public function findEligibleProductByUrlKey(string $urlKey): ?Product
     {
-        $productId = DB::table('product_flat')
-            ->where('url_key', $urlKey)
-            ->where('channel', core()->getRequestedChannelCode())
-            ->where('locale', core()->getRequestedLocaleCode())
-            ->where('status', 1)
-            ->value('product_id');
+        $productId = $this->eligibleProductsQuery()
+            ->where('pf.url_key', $urlKey)
+            ->value('pf.product_id');
 
-        if (! $productId || ! $this->hasEligibleOffer((int) $productId)) {
-            return null;
-        }
-
-        return $this->productRepository->with(['images', 'categories'])->find($productId);
+        return $productId
+            ? $this->productRepository->with(['images', 'categories'])->find($productId)
+            : null;
     }
 
     /**
-     * Eligible vendor offers for a single product's detail page, cheapest
-     * first — vendor eager-loaded to avoid N+1 (two queries total, not one
-     * per offer).
+     * The ownership record (with vendor) shown on the product page.
      */
-    public function eligibleOffersFor(Product $product): Collection
+    public function ownershipFor(Product $product): ?VendorProduct
     {
-        return VendorProduct::query()
-            ->with('vendor')
-            ->where('product_id', $product->id)
-            ->where('status', VendorProductStatus::ACTIVE->value)
-            ->where('quantity', '>', 0)
-            ->whereHas('vendor', fn ($q) => $q->where('status', VendorStatus::ACTIVE->value))
-            ->orderBy('price')
-            ->get();
+        return VendorProduct::query()->with('vendor')->where('product_id', $product->id)->first();
     }
 
-    protected function hasEligibleOffer(int $productId): bool
-    {
-        return DB::table('marketplace_vendor_products as vp')
-            ->join('marketplace_vendors as v', 'v.id', '=', 'vp.vendor_id')
-            ->where('vp.product_id', $productId)
-            ->where('vp.status', VendorProductStatus::ACTIVE->value)
-            ->where('vp.quantity', '>', 0)
-            ->where('v.status', VendorStatus::ACTIVE->value)
-            ->exists();
-    }
-
-    /**
-     * Base join shared by listing + eligibility checks: an active-vendor,
-     * active-offer, in-stock row against an enabled product_flat row for the
-     * current channel/locale. Deliberately does NOT filter on
-     * `visible_individually` — see class docblock.
-     */
-    protected function eligibleOffersQuery()
+    protected function eligibleProductsQuery()
     {
         return DB::table('marketplace_vendor_products as vp')
             ->join('marketplace_vendors as v', 'v.id', '=', 'vp.vendor_id')
@@ -125,9 +109,13 @@ class ProductDiscoveryService
                     ->where('pf.channel', core()->getRequestedChannelCode())
                     ->where('pf.locale', core()->getRequestedLocaleCode());
             })
+            // product_flat.parent_id is not reliably set for variants: use products.parent_id.
+            ->join('products as p', 'p.id', '=', 'vp.product_id')
+            ->whereNull('p.parent_id')
+            ->where('pf.status', 1)
             ->where('vp.status', VendorProductStatus::ACTIVE->value)
-            ->where('vp.quantity', '>', 0)
-            ->where('v.status', VendorStatus::ACTIVE->value)
-            ->where('pf.status', 1);
+            ->where(fn ($query) => $query
+                ->where('v.type', VendorType::SYSTEM->value)
+                ->orWhere('v.status', VendorStatus::ACTIVE->value));
     }
 }

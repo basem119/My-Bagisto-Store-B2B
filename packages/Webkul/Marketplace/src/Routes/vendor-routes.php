@@ -36,14 +36,8 @@ Route::prefix('vendor')->middleware(['web', 'theme', 'locale', 'currency', 'cust
             Route::delete('{customer}', 'destroy')->name('marketplace.vendor.team.destroy');
         });
 
-        Route::controller(ProductController::class)->prefix('products')->group(function () {
-            Route::get('', 'index')->name('marketplace.vendor.products.index');
-            Route::get('create', 'create')->name('marketplace.vendor.products.create');
-            Route::post('', 'store')->name('marketplace.vendor.products.store');
-            Route::get('{vendorProduct}/edit', 'edit')->name('marketplace.vendor.products.edit');
-            Route::put('{vendorProduct}', 'update')->name('marketplace.vendor.products.update');
-            Route::delete('{vendorProduct}', 'destroy')->name('marketplace.vendor.products.destroy');
-        });
+        // Read-only: products are created/edited in Bagisto's product console with a linked console account.
+        Route::get('products', [ProductController::class, 'index'])->name('marketplace.vendor.products.index');
 
         Route::controller(OrderController::class)->prefix('orders')->group(function () {
             Route::get('', 'index')->name('marketplace.vendor.orders.index');

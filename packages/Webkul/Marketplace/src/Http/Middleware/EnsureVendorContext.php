@@ -27,7 +27,8 @@ class EnsureVendorContext
 
         $vendor = $request->route('vendor');
 
-        if (! $vendor instanceof Vendor) {
+        // The Platform vendor is not a vendor account: it has no portal and no members.
+        if (! $vendor instanceof Vendor || $vendor->isSystem()) {
             abort(404);
         }
 

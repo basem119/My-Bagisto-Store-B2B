@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Webkul\Core\Http\Middleware\NoCacheMiddleware;
+use Webkul\Marketplace\Http\Controllers\Admin\ProductOwnershipController;
 use Webkul\Marketplace\Http\Controllers\Admin\VendorController;
 use Webkul\Marketplace\Http\Controllers\Admin\VendorOrderController;
 use Webkul\Marketplace\Http\Controllers\Admin\VendorProductController;
@@ -26,9 +27,15 @@ Route::group(['middleware' => ['admin', NoCacheMiddleware::class], 'prefix' => c
         Route::post('{vendor}/reactivate', 'reactivate')->name('marketplace.admin.vendors.reactivate');
 
         Route::post('{vendor}/commission', 'updateCommissionRate')->name('marketplace.admin.vendors.commission');
+
+        Route::post('{vendor}/operators', 'linkOperator')->name('marketplace.admin.vendors.operators.store');
+
+        Route::delete('{vendor}/operators/{adminId}', 'unlinkOperator')->name('marketplace.admin.vendors.operators.destroy');
     });
 
     Route::get('vendor-products', [VendorProductController::class, 'index'])->name('marketplace.admin.vendor-products.index');
+
+    Route::put('products/{id}/ownership', [ProductOwnershipController::class, 'update'])->name('marketplace.admin.products.ownership.update');
 
     Route::get('vendor-orders', [VendorOrderController::class, 'index'])->name('marketplace.admin.vendor-orders.index');
 });

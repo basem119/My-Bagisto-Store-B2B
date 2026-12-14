@@ -40,7 +40,7 @@ class MarketplaceController extends Controller
 
         return view('marketplace::shop.show', [
             'product' => $product,
-            'offers' => $this->discoveryService->eligibleOffersFor($product),
+            'ownership' => $this->discoveryService->ownershipFor($product),
         ]);
     }
 }
