@@ -167,6 +167,22 @@ return [
     'shop' => [
         'checkout' => [
             'company-fee' => 'Company platform fee',
+            'credit-arrangement' => [
+                'choose' => 'Please choose Full Payment or Payment Terms for Pay By Credit.',
+                'days' => ':days days',
+                'full-payment' => 'Full Payment',
+                'full-payment-hint' => 'Pay the full amount in one installment, due in :days days.',
+                'installments' => 'Installments',
+                'invalid-installments' => 'The selected number of installments is not permitted for your company.',
+                'invalid-term' => 'The selected payment term is not permitted for your company.',
+                'loading' => 'Loading payment options...',
+                'payment-terms' => 'Payment Terms',
+                'payment-terms-hint' => 'Choose a term and number of installments approved for your company.',
+                'saved' => 'Payment arrangement saved.',
+                'term' => 'Payment term',
+                'title' => 'Pay By Credit arrangement',
+                'unavailable' => 'Pay By Credit is not available for this cart.',
+            ],
         ],
         'index' => [
             'title' => 'Marketplace',

@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Webkul\Marketplace\Http\Controllers\Shop\CartController;
+use Webkul\Marketplace\Http\Controllers\Shop\CreditArrangementController;
 use Webkul\Marketplace\Http\Controllers\Shop\MarketplaceController;
 
 /**
@@ -22,3 +23,17 @@ Route::prefix('marketplace')->middleware(['web', 'theme', 'locale', 'currency'])
     Route::post('cart/add', [CartController::class, 'store'])->name('marketplace.shop.cart.add');
 });
 
+
+/**
+ * PayByCredit payment arrangement (Full Payment / Payment Terms) for the
+ * current checkout cart. Customer-only; options and validation come from the
+ * company's Marketplace payment policy, never from the request.
+ */
+Route::prefix('marketplace/checkout/credit-arrangement')
+    ->middleware(['web', 'theme', 'locale', 'currency', 'customer'])
+    ->controller(CreditArrangementController::class)
+    ->group(function () {
+        Route::get('', 'show')->name('marketplace.shop.checkout.credit-arrangement.show');
+
+        Route::post('', 'store')->name('marketplace.shop.checkout.credit-arrangement.store');
+    });

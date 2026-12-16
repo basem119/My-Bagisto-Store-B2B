@@ -7,11 +7,15 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Webkul\Marketplace\Console\Commands\AuditProductOwnership;
+use Webkul\B2BSuite\Listeners\Order as B2BOrderListener;
+use Webkul\B2BSuite\Payment\PayByCredit;
+use Webkul\Marketplace\Http\Middleware\EnsureMarketplaceCreditCheckout;
 use Webkul\Marketplace\Http\Middleware\EnsureVendorContext;
 use Webkul\Marketplace\Http\Middleware\ScopeVendorOperatorProductConsole;
 use Webkul\Marketplace\Listeners\AllocateCompanyFeeToInvoice;
 use Webkul\Marketplace\Listeners\ApplyCompanyPlatformFeeToCart;
 use Webkul\Marketplace\Listeners\AssignProductOwnershipOnCreate;
+use Webkul\Marketplace\Listeners\ChargeCompanyCreditOnce;
 use Webkul\Marketplace\Listeners\CreateMarketplacePaymentPlan;
 use Webkul\Marketplace\Listeners\FinancializeMarketplaceOrder;
 use Webkul\Marketplace\Listeners\GuardMarketplaceCartAdd;
@@ -19,6 +23,7 @@ use Webkul\Marketplace\Listeners\ScopeProductDataGrid;
 use Webkul\Marketplace\Listeners\SyncMarketplaceCartSnapshot;
 use Webkul\Marketplace\Listeners\SyncProductFamilyOwnership;
 use Webkul\Marketplace\Models\Vendor;
+use Webkul\Marketplace\Payment\MarketplacePayByCredit;
 use Webkul\Marketplace\Policies\VendorPolicy;
 use Webkul\Marketplace\Services\ProductOwnershipService;
 use Webkul\Marketplace\Type\MarketplaceAwareConfigurable;
@@ -57,6 +62,16 @@ class MarketplaceServiceProvider extends ServiceProvider
         $this->app->bind(Configurable::class, MarketplaceAwareConfigurable::class);
         $this->app->bind(Virtual::class, MarketplaceAwareVirtual::class);
         $this->app->bind(Downloadable::class, MarketplaceAwareDownloadable::class);
+
+        /**
+         * PayByCredit keeps its B2B code and class key; the subclass only adds
+         * the Marketplace eligibility rules (single company, EGP, active
+         * payment policy). The B2B order listener is rebound so its credit
+         * charge is idempotent per order. Paymob and every other method are
+         * untouched.
+         */
+        $this->app->bind(PayByCredit::class, MarketplacePayByCredit::class);
+        $this->app->bind(B2BOrderListener::class, ChargeCompanyCreditOnce::class);
     }
 
     public function boot(): void
@@ -76,6 +91,16 @@ class MarketplaceServiceProvider extends ServiceProvider
             ->appendMiddlewareToGroup('web', ScopeVendorOperatorProductConsole::class);
 
         Route::middleware('web')->group(dirname(__DIR__).'/Routes/web.php');
+
+        /**
+         * PayByCredit place-order pre-flight. Pushed after every provider has
+         * booted, because Shop (booted after this module) defines the `shop`
+         * group and would otherwise overwrite it. No-op for any other route
+         * or payment method.
+         */
+        $this->app->booted(function () {
+            Route::pushMiddlewareToGroup('shop', EnsureMarketplaceCreditCheckout::class);
+        });
 
         $this->loadViewsFrom(dirname(__DIR__).'/Resources/views', 'marketplace');
 
@@ -130,6 +155,14 @@ class MarketplaceServiceProvider extends ServiceProvider
 
         Event::listen('bagisto.shop.checkout.onepage.summary.grand_total.before', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('marketplace::shop.checkout.company-fee');
+        });
+
+        /**
+         * PayByCredit Full Payment / Payment Terms panel, rendered by Bagisto's
+         * own payment-step hook; it only shows when PayByCredit is selected.
+         */
+        Event::listen('bagisto.shop.checkout.onepage.payment_methods.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::shop.checkout.credit-arrangement');
         });
     }
 }
