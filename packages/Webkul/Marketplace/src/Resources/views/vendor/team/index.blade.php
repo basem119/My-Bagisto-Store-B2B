@@ -1,48 +1,32 @@
-<x-shop::layouts.account>
-    <x-slot:title>
-        @lang('marketplace::app.vendor.team.title')
-    </x-slot>
+<x-marketplace::vendor.layout :vendor="$vendor" active="team" :title="trans('marketplace::app.vendor.team.title')">
+    <h1 class="bh-h1">@lang('marketplace::app.vendor.team.title')</h1>
 
-    <div class="mx-4 flex-auto max-md:mx-6 max-sm:mx-4">
-        <h2 class="mb-6 text-2xl font-medium max-sm:text-base">@lang('marketplace::app.vendor.team.title')</h2>
-
-        @if (session('success'))
-            <div class="mb-4 rounded bg-green-50 p-4 text-green-700">{{ session('success') }}</div>
-        @endif
-
-        @if ($errors->any())
-            <div class="mb-4 rounded bg-red-50 p-4 text-red-700">
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        <table class="mb-8 w-full text-left">
+    <div class="bh-table-wrap">
+        <table class="bh-table" style="min-width: 640px">
             <thead>
                 <tr>
-                    <th class="border-b p-2">Name</th>
-                    <th class="border-b p-2">Email</th>
-                    <th class="border-b p-2">Role</th>
-                    <th class="border-b p-2">Status</th>
-                    <th class="border-b p-2"></th>
+                    <th scope="col">@lang('marketplace::app.vendor.fields.name')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.fields.email')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.fields.role')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.fields.status')</th>
+                    <th scope="col"><span class="bh-sr-only">@lang('marketplace::app.vendor.team.remove-btn')</span></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($members as $member)
                     <tr>
-                        <td class="border-b p-2">{{ $member->customer?->name }}</td>
-                        <td class="border-b p-2">{{ $member->customer?->email }}</td>
-                        <td class="border-b p-2">{{ $member->role->label() }}</td>
-                        <td class="border-b p-2">{{ $member->status->value }}</td>
-                        <td class="border-b p-2">
+                        <th scope="row">{{ $member->customer?->name }}</th>
+                        <td dir="ltr" style="text-align: start">{{ $member->customer?->email }}</td>
+                        <td>@lang('marketplace::app.vendor-role.'.$member->role->value)</td>
+                        <td>
+                            <span class="bh-badge bh-badge--{{ $member->status->value }}">@lang('marketplace::app.member-status.'.$member->status->value)</span>
+                        </td>
+                        <td>
                             @if ($member->role->value !== 'owner')
                                 <form method="POST" action="{{ route('marketplace.vendor.team.destroy', [$vendor->slug, $member->customer_id]) }}">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-600">@lang('marketplace::app.vendor.team.remove-btn')</button>
+                                    <button type="submit" class="bh-btn bh-btn--danger" style="min-height: 36px">@lang('marketplace::app.vendor.team.remove-btn')</button>
                                 </form>
                             @endif
                         </td>
@@ -50,29 +34,29 @@
                 @endforeach
             </tbody>
         </table>
+    </div>
 
-        <h3 class="mb-4 text-lg font-medium">@lang('marketplace::app.vendor.team.add-btn')</h3>
+    <section class="bh-card bh-card--pad bh-field" style="gap: 14px">
+        <h2 class="bh-h2">@lang('marketplace::app.vendor.team.add-btn')</h2>
 
-        <form method="POST" action="{{ route('marketplace.vendor.team.store', $vendor->slug) }}" class="flex items-end gap-4">
+        <form method="POST" action="{{ route('marketplace.vendor.team.store', $vendor->slug) }}" class="bh-row" style="align-items: flex-end">
             @csrf
 
-            <div>
-                <label class="mb-1 block font-medium">Customer Email</label>
-                <input type="email" name="email" class="rounded border p-2" required>
+            <div class="bh-field" style="flex: 2 1 260px">
+                <label for="member-email" class="bh-label">@lang('marketplace::app.vendor.team.customer-email')</label>
+                <input id="member-email" type="email" name="email" class="bh-input" dir="ltr" required>
             </div>
 
-            <div>
-                <label class="mb-1 block font-medium">Role</label>
-                <select name="role" class="rounded border p-2">
-                    <option value="admin">Admin</option>
-                    <option value="manager">Manager</option>
-                    <option value="staff" selected>Staff</option>
+            <div class="bh-field" style="flex: 1 1 160px">
+                <label for="member-role" class="bh-label">@lang('marketplace::app.vendor.fields.role')</label>
+                <select id="member-role" name="role" class="bh-select">
+                    <option value="admin">@lang('marketplace::app.vendor-role.admin')</option>
+                    <option value="manager">@lang('marketplace::app.vendor-role.manager')</option>
+                    <option value="staff" selected>@lang('marketplace::app.vendor-role.staff')</option>
                 </select>
             </div>
 
-            <button type="submit" class="primary-button">
-                @lang('marketplace::app.vendor.team.add-btn')
-            </button>
+            <button type="submit" class="bh-btn bh-btn--primary">@lang('marketplace::app.vendor.team.add-btn')</button>
         </form>
-    </div>
-</x-shop::layouts.account>
+    </section>
+</x-marketplace::vendor.layout>

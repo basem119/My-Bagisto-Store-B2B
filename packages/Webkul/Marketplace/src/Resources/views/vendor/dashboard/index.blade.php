@@ -1,28 +1,44 @@
-<x-shop::layouts.account>
-    <x-slot:title>
-        @lang('marketplace::app.vendor.dashboard.title')
-    </x-slot>
+<x-marketplace::vendor.layout :vendor="$vendor" active="dashboard" :title="trans('marketplace::app.vendor.dashboard.title')">
+    <div class="bh-row bh-row--between">
+        <div class="bh-field" style="gap: 4px">
+            <h1 class="bh-h1">@lang('marketplace::app.vendor.dashboard.welcome', ['vendor' => $vendor->name])</h1>
+            <span class="bh-muted">@lang('marketplace::app.vendor.dashboard.subtitle')</span>
+        </div>
 
-    <div class="mx-4 flex-auto max-md:mx-6 max-sm:mx-4">
-        <h2 class="mb-6 text-2xl font-medium max-sm:text-base">{{ $vendor->name }}</h2>
+        <a href="{{ route('marketplace.vendor.products.index', $vendor->slug) }}" class="bh-btn bh-btn--primary">
+            @lang('marketplace::app.vendor.dashboard.products-btn')
+        </a>
+    </div>
 
-        <dl class="grid grid-cols-2 gap-4">
-            <dt class="font-medium">Status</dt>
-            <dd>{{ $vendor->status->label() }}</dd>
+    <div class="bh-stats">
+        <div class="bh-card bh-stat">
+            <span class="bh-stat__label">@lang('marketplace::app.vendor.dashboard.status')</span>
+            <span class="bh-stat__value">@lang('marketplace::app.vendor-status.'.$vendor->status->value)</span>
+        </div>
 
-            <dt class="font-medium">Your Role</dt>
-            <dd>{{ $currentRole }}</dd>
+        <div class="bh-card bh-stat">
+            <span class="bh-stat__label">@lang('marketplace::app.vendor.dashboard.your-role')</span>
+            <span class="bh-stat__value">@lang('marketplace::app.vendor-role.'.$currentRoleKey)</span>
+        </div>
 
-            <dt class="font-medium">Team Members</dt>
-            <dd>{{ $memberCount }}</dd>
+        <div class="bh-card bh-stat">
+            <span class="bh-stat__label">@lang('marketplace::app.vendor.dashboard.team-members')</span>
+            <span class="bh-stat__value">{{ $memberCount }}</span>
+        </div>
 
-            <dt class="font-medium">Products Listed</dt>
-            <dd>{{ $productCount }}</dd>
-        </dl>
-
-        <div class="mt-6 flex gap-4">
-            <a href="{{ route('marketplace.vendor.profile.edit', $vendor->slug) }}" class="primary-button">Profile</a>
-            <a href="{{ route('marketplace.vendor.team.index', $vendor->slug) }}" class="primary-button">Team</a>
+        <div class="bh-card bh-stat">
+            <span class="bh-stat__label">@lang('marketplace::app.vendor.dashboard.products-listed')</span>
+            <span class="bh-stat__value">{{ $productCount }}</span>
         </div>
     </div>
-</x-shop::layouts.account>
+
+    <section class="bh-card bh-card--pad bh-field" style="gap: 14px">
+        <h2 class="bh-h2">@lang('marketplace::app.vendor.dashboard.next-steps')</h2>
+
+        <div class="bh-row">
+            <a href="{{ route('marketplace.vendor.orders.index', $vendor->slug) }}" class="bh-btn bh-btn--outline">@lang('marketplace::app.vendor.nav.orders')</a>
+            <a href="{{ route('marketplace.vendor.profile.edit', $vendor->slug) }}" class="bh-btn bh-btn--outline">@lang('marketplace::app.vendor.nav.profile')</a>
+            <a href="{{ route('marketplace.vendor.team.index', $vendor->slug) }}" class="bh-btn bh-btn--outline">@lang('marketplace::app.vendor.nav.team')</a>
+        </div>
+    </section>
+</x-marketplace::vendor.layout>

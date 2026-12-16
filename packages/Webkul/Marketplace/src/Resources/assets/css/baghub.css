@@ -1,0 +1,458 @@
+/*
+ * BagHub brand layer (C8, first design pass).
+ *
+ * Inlined into every storefront page through Bagisto's
+ * `bagisto.shop.layout.head.after` hook, after the shop's compiled CSS, so it
+ * needs no Vite build and touches no core Shop file. Marketplace views use the
+ * `bh-` classes below because the shop's Tailwind build does not scan this
+ * package. Logical properties (inline-start / inline-end) keep everything
+ * correct in Arabic (RTL) and English (LTR).
+ */
+
+:root {
+    --bh-navy: #0F2D5B;
+    --bh-navy-soft: #1E3F73;
+    --bh-orange: #F97316;
+    --bh-orange-dark: #C2410C;   /* orange text and links on white (4.5:1) */
+    --bh-orange-deep: #9A3412;   /* hover for orange text */
+    --bh-grey: #E5E7EB;
+    --bh-ground: #F6F7F9;
+    --bh-white: #FFFFFF;
+    --bh-muted: #4B5B73;         /* secondary text on white and ground */
+    --bh-on-navy: #D6DEEA;       /* secondary text on navy */
+    --bh-radius: 10px;
+    --bh-radius-lg: 12px;
+    --bh-control: 44px;          /* buttons and inputs */
+    --bh-font: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ---------- Bagisto shop theme alignment ---------- */
+
+body,
+.font-poppins,
+.font-dmserif {
+    font-family: var(--bh-font);
+}
+
+body {
+    color: var(--bh-navy);
+}
+
+.bg-navyBlue { background-color: var(--bh-navy); }
+.text-navyBlue { color: var(--bh-navy); }
+.border-navyBlue { border-color: var(--bh-navy); }
+
+/* Orange buttons carry navy text: white on #F97316 fails contrast. */
+.primary-button {
+    min-height: var(--bh-control);
+    border-radius: var(--bh-radius);
+    background-color: var(--bh-orange);
+    border-color: var(--bh-orange);
+    color: var(--bh-navy);
+    font-weight: 700;
+}
+
+.primary-button:hover { opacity: 1; background-color: #FB8A3C; }
+
+.secondary-button {
+    min-height: var(--bh-control);
+    border-radius: var(--bh-radius);
+    color: var(--bh-navy);
+    border-color: var(--bh-navy);
+    font-weight: 600;
+}
+
+:focus-visible {
+    outline: 3px solid var(--bh-orange);
+    outline-offset: 2px;
+}
+
+/* ---------- Brand mark in Bagisto's header ---------- */
+
+/* Our brand block is rendered on the header's `logo.before` hook; hide the
+   default Bagisto logo link that follows it. */
+.bh-header-brand + a { display: none !important; }
+
+.bh-header-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+    color: var(--bh-navy);
+}
+
+.bh-header-brand img { display: block; height: 44px; width: auto; }
+
+.bh-header-brand--mobile img { height: 32px; }
+
+.bh-tagline {
+    padding-inline-start: 14px;
+    border-inline-start: 1px solid var(--bh-grey);
+    color: var(--bh-muted);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+    .bh-header-brand .bh-tagline { display: none; }
+}
+
+.bh-wordmark {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--bh-navy);
+    line-height: 1;
+    direction: ltr;
+}
+
+.bh-wordmark span { color: var(--bh-orange-dark); }
+
+.bh-header-brand--mobile .bh-wordmark { font-size: 22px; }
+
+/* ---------- Brand footer strip ---------- */
+
+.bh-footer {
+    background: var(--bh-navy);
+    color: var(--bh-on-navy);
+    font-family: var(--bh-font);
+}
+
+.bh-footer__inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px 32px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.bh-footer__brand { display: flex; align-items: center; gap: 16px; }
+
+.bh-footer__logo {
+    background: var(--bh-white);
+    border-radius: var(--bh-radius);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+}
+
+.bh-footer__logo img { display: block; height: 40px; width: auto; }
+
+.bh-footer__text { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+
+.bh-footer__text strong { color: var(--bh-white); font-size: 17px; }
+
+.bh-footer a.bh-footer__link { color: var(--bh-on-navy); }
+
+.bh-footer a.bh-footer__link:hover { color: var(--bh-white); }
+
+/* ---------- Shared marketplace building blocks ---------- */
+
+.bh-page {
+    background: var(--bh-ground);
+    color: var(--bh-navy);
+    font-family: var(--bh-font);
+}
+
+.bh-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+@media (max-width: 768px) {
+    .bh-container { padding: 20px 16px; }
+}
+
+.bh-page a:not(.bh-btn):not(.bh-plain) { color: var(--bh-orange-dark); }
+.bh-page a:not(.bh-btn):not(.bh-plain):hover { color: var(--bh-orange-deep); }
+
+.bh-plain { color: inherit; text-decoration: none; }
+
+.bh-crumbs { font-size: 14px; color: var(--bh-muted); display: flex; flex-wrap: wrap; gap: 6px; }
+
+.bh-h1 { margin: 0; font-size: 34px; line-height: 1.2; font-weight: 700; color: var(--bh-navy); }
+.bh-h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; color: var(--bh-navy); }
+.bh-muted { color: var(--bh-muted); }
+.bh-small { font-size: 14px; }
+
+@media (max-width: 768px) {
+    .bh-h1 { font-size: 26px; }
+}
+
+.bh-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.bh-row--between { justify-content: space-between; align-items: flex-end; }
+
+.bh-card {
+    background: var(--bh-white);
+    border: 1px solid var(--bh-grey);
+    border-radius: var(--bh-radius-lg);
+}
+
+.bh-card--pad { padding: 20px; }
+
+.bh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--bh-control);
+    padding: 0 20px;
+    border-radius: var(--bh-radius);
+    border: 1px solid transparent;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.bh-btn--primary { background: var(--bh-orange); border-color: var(--bh-orange); color: var(--bh-navy); }
+.bh-btn--primary:hover { background: #FB8A3C; color: var(--bh-navy); }
+.bh-btn--navy { background: var(--bh-navy); border-color: var(--bh-navy); color: var(--bh-white); }
+.bh-btn--navy:hover { background: var(--bh-navy-soft); color: var(--bh-white); }
+.bh-btn--outline { background: var(--bh-white); border-color: var(--bh-grey); color: var(--bh-navy); font-weight: 600; }
+.bh-btn--outline:hover { border-color: var(--bh-navy); color: var(--bh-navy); }
+.bh-btn--danger { background: var(--bh-white); border-color: #FCA5A5; color: #B91C1C; font-weight: 600; }
+.bh-btn--block { width: 100%; }
+
+.bh-input,
+.bh-select,
+.bh-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: var(--bh-control);
+    padding: 0 12px;
+    border: 1px solid var(--bh-grey);
+    border-radius: var(--bh-radius);
+    background: var(--bh-white);
+    font: inherit;
+    font-size: 15px;
+    color: var(--bh-navy);
+}
+
+.bh-textarea { padding: 10px 12px; min-height: 120px; }
+
+.bh-input:focus,
+.bh-select:focus,
+.bh-textarea:focus { outline: 2px solid var(--bh-orange); outline-offset: 0; border-color: var(--bh-orange); }
+
+.bh-field { display: flex; flex-direction: column; gap: 6px; }
+.bh-label { font-weight: 600; font-size: 15px; }
+.bh-form { display: flex; flex-direction: column; gap: 18px; }
+
+.bh-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 280px;
+    max-width: 560px;
+    min-height: var(--bh-control);
+    padding: 0 12px;
+    border: 1px solid var(--bh-grey);
+    border-radius: var(--bh-radius);
+    background: var(--bh-white);
+}
+
+.bh-search input { flex: 1; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--bh-navy); outline: none; min-height: 40px; }
+
+.bh-alert { border-radius: var(--bh-radius); padding: 12px 16px; font-size: 15px; }
+.bh-alert--success { background: #DCFCE7; color: #166534; }
+.bh-alert--error { background: #FEE2E2; color: #991B1B; }
+.bh-alert--info { background: var(--bh-white); border: 1px solid var(--bh-grey); color: var(--bh-muted); }
+.bh-alert--warn { background: #FFEDD5; color: #9A3412; }
+.bh-alert ul { margin: 0; padding-inline-start: 18px; }
+
+.bh-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--bh-grey);
+    color: var(--bh-navy);
+    white-space: nowrap;
+}
+
+.bh-badge--new,
+.bh-badge--pending,
+.bh-badge--pending_payment,
+.bh-badge--draft { background: #FFEDD5; color: #9A3412; }
+.bh-badge--processing,
+.bh-badge--active { background: #E0E7FF; color: #1E3A8A; }
+.bh-badge--completed,
+.bh-badge--listed,
+.bh-badge--yes { background: #DCFCE7; color: #166534; }
+.bh-badge--canceled,
+.bh-badge--fraud,
+.bh-badge--inactive,
+.bh-badge--no { background: #FEE2E2; color: #991B1B; }
+
+/* Tables */
+.bh-table-wrap { overflow-x: auto; border: 1px solid var(--bh-grey); border-radius: var(--bh-radius); background: var(--bh-white); }
+.bh-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bh-table th,
+.bh-table td { padding: 12px 14px; border-bottom: 1px solid var(--bh-grey); text-align: start; vertical-align: middle; }
+.bh-table thead th { background: var(--bh-ground); font-weight: 600; color: var(--bh-muted); white-space: nowrap; }
+.bh-table tbody tr:last-child th,
+.bh-table tbody tr:last-child td { border-bottom: 0; }
+.bh-table tbody th { font-weight: 600; }
+
+/* ---------- Marketplace listing ---------- */
+
+.bh-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+}
+
+.bh-product-card { overflow: hidden; display: flex; flex-direction: column; }
+
+.bh-product-card__image {
+    display: block;
+    aspect-ratio: 4 / 3;
+    background: var(--bh-grey);
+}
+
+.bh-product-card__image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.bh-product-card__body { padding: 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+
+.bh-product-card__vendor { font-size: 13px; color: var(--bh-muted); }
+
+.bh-product-card__name { font-weight: 700; font-size: 16px; line-height: 1.4; color: var(--bh-navy); text-decoration: none; }
+
+.bh-product-card__name:hover { color: var(--bh-orange-dark); }
+
+.bh-product-card__actions { margin-top: auto; padding-top: 8px; }
+
+/* Bagisto's price partial inside our cards and product page */
+.bh-price { font-size: 20px; font-weight: 700; color: var(--bh-navy); }
+.bh-price--lg { font-size: 30px; }
+.bh-price p, .bh-price span { font-family: var(--bh-font); }
+
+.bh-empty { text-align: center; padding: 48px 20px; color: var(--bh-muted); }
+
+/* ---------- Product page ---------- */
+
+.bh-product { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
+.bh-product__gallery { flex: 1 1 420px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.bh-product__main-image { aspect-ratio: 1 / 1; border-radius: 14px; background: var(--bh-grey); overflow: hidden; }
+.bh-product__main-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bh-product__thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.bh-product__thumbs img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--bh-radius); border: 1px solid var(--bh-grey); display: block; }
+.bh-product__info { flex: 1 1 400px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.bh-vendor-chip {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 6px;
+    padding-inline: 6px 14px;
+    border: 1px solid var(--bh-grey);
+    border-radius: 24px;
+    background: var(--bh-white);
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.bh-page a.bh-vendor-chip { color: var(--bh-navy); }
+
+.bh-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    background: var(--bh-navy);
+    color: var(--bh-white);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex: none;
+}
+
+.bh-qty { display: inline-flex; align-items: center; border: 1px solid var(--bh-grey); border-radius: var(--bh-radius); background: var(--bh-white); }
+.bh-qty input { width: 72px; min-height: 46px; border: 0; text-align: center; font: inherit; font-size: 17px; font-weight: 600; color: var(--bh-navy); background: transparent; }
+
+.bh-prose { line-height: 1.7; color: var(--bh-navy); }
+
+/* ---------- Vendor portal ---------- */
+
+.bh-portal { display: flex; flex-wrap: wrap; align-items: stretch; min-height: 70vh; }
+
+.bh-portal__nav {
+    flex: 1 1 240px;
+    max-width: 260px;
+    background: var(--bh-navy);
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bh-portal__vendor { color: var(--bh-white); font-weight: 700; font-size: 17px; padding: 4px 14px 0; }
+.bh-portal__meta { color: var(--bh-on-navy); font-size: 13px; padding: 0 14px 12px; }
+
+.bh-portal__link {
+    min-height: var(--bh-control);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border-radius: var(--bh-radius);
+    text-decoration: none;
+    font-weight: 500;
+    color: var(--bh-on-navy);
+}
+
+.bh-page a.bh-portal__link { color: var(--bh-on-navy); }
+.bh-page a.bh-portal__link:hover { color: var(--bh-white); background: var(--bh-navy-soft); }
+.bh-page a.bh-portal__link[aria-current="page"] { background: var(--bh-orange); color: var(--bh-navy); font-weight: 700; }
+
+.bh-portal__sep { height: 1px; background: rgba(255, 255, 255, 0.15); margin: 10px 0; }
+
+.bh-portal__main { flex: 999 1 600px; min-width: 0; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; }
+
+@media (max-width: 868px) {
+    .bh-portal__nav { max-width: none; flex-direction: row; flex-wrap: wrap; }
+    .bh-portal__vendor, .bh-portal__meta { width: 100%; }
+    .bh-portal__sep { display: none; }
+    .bh-portal__main { padding: 20px 16px; }
+}
+
+.bh-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.bh-stat { padding: 18px; display: flex; flex-direction: column; gap: 4px; }
+.bh-stat__label { font-size: 14px; color: var(--bh-muted); }
+.bh-stat__value { font-size: 28px; font-weight: 700; color: var(--bh-navy); line-height: 1.2; }
+
+.bh-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; }
+.bh-dl dt { color: var(--bh-muted); }
+.bh-dl dd { margin: 0; font-weight: 600; }
+
+.bh-auth-card { max-width: 640px; width: 100%; margin: 0 auto; }
+
+/* Pagination rendered by Laravel inside marketplace pages */
+.bh-pagination nav { display: flex; justify-content: center; }
+
+.bh-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

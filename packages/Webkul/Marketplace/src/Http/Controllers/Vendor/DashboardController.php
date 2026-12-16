@@ -25,6 +25,7 @@ class DashboardController extends Controller
         return view('marketplace::vendor.dashboard.index', [
             'vendor' => $vendor,
             'currentRole' => $currentMembership->role->label(),
+            'currentRoleKey' => $currentMembership->role->value,
             'memberCount' => $vendor->users()->count(),
             'productCount' => $vendor->products()->count(),
         ]);

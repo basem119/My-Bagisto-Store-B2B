@@ -1,76 +1,69 @@
-<x-shop::layouts.account>
-    <x-slot:title>
-        @lang('marketplace::app.vendor.orders.detail-title') #{{ $order->increment_id }}
-    </x-slot>
-
-    <div class="mx-4 flex-auto max-md:mx-6 max-sm:mx-4">
-        <div class="mb-6 flex items-center justify-between">
-            <h2 class="text-2xl font-medium max-sm:text-base">
-                @lang('marketplace::app.vendor.orders.detail-title') #{{ $order->increment_id }}
-            </h2>
-
-            <a href="{{ route('marketplace.vendor.orders.index', $vendor->slug) }}" class="text-blue-600">
-                @lang('marketplace::app.vendor.orders.back-btn')
-            </a>
+<x-marketplace::vendor.layout :vendor="$vendor" active="orders" :title="trans('marketplace::app.vendor.orders.detail-title').' #'.$order->increment_id">
+    <div class="bh-row bh-row--between">
+        <div class="bh-row">
+            <h1 class="bh-h1">@lang('marketplace::app.vendor.orders.detail-title') #{{ $order->increment_id }}</h1>
+            @include('marketplace::vendor.orders.status-badge', ['status' => $order->status])
         </div>
 
-        <div class="mb-6 grid grid-cols-2 gap-6 max-sm:grid-cols-1">
-            <div>
-                <h3 class="mb-2 font-medium">@lang('marketplace::app.vendor.orders.order-status')</h3>
-                <p>{{ $order->status }}</p>
-                <p>{{ $order->created_at }}</p>
-            </div>
-
-            @if ($order->shipping_address)
-                <div>
-                    <h3 class="mb-2 font-medium">@lang('marketplace::app.vendor.orders.shipping-address')</h3>
-                    <p>{{ $order->shipping_address->first_name }} {{ $order->shipping_address->last_name }}</p>
-                    <p>{{ $order->shipping_address->address1 }}</p>
-                    @if ($order->shipping_address->address2)
-                        <p>{{ $order->shipping_address->address2 }}</p>
-                    @endif
-                    <p>
-                        {{ $order->shipping_address->city }},
-                        {{ $order->shipping_address->state }}
-                        {{ $order->shipping_address->postcode }}
-                    </p>
-                    <p>{{ $order->shipping_address->country }}</p>
-                    @if ($order->shipping_address->phone)
-                        <p>{{ $order->shipping_address->phone }}</p>
-                    @endif
-                </div>
-            @endif
-        </div>
-
-        <h3 class="mb-2 font-medium">@lang('marketplace::app.vendor.orders.your-items')</h3>
-
-        <table class="mb-8 w-full text-left">
-            <thead>
-                <tr>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.orders.item-name')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.orders.item-sku')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.orders.vendor-price')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.orders.qty-ordered')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.orders.qty-shipped')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.orders.qty-to-ship')</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($items as $item)
-                    <tr>
-                        <td class="border-b p-2">{{ $item->name }}</td>
-                        <td class="border-b p-2">{{ $item->additional['marketplace']['vendor_sku'] ?? $item->sku }}</td>
-                        <td class="border-b p-2">{{ core()->formatBasePrice($item->additional['marketplace']['vendor_price'] ?? $item->base_price) }}</td>
-                        <td class="border-b p-2">{{ (int) $item->qty_ordered }}</td>
-                        <td class="border-b p-2">{{ (int) $item->qty_shipped }}</td>
-                        <td class="border-b p-2">{{ (int) $item->qty_to_ship }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-
-        <div class="mb-4 rounded bg-slate-50 p-4 text-slate-600">
-            @lang('marketplace::app.vendor.orders.fulfillment-deferred')
-        </div>
+        <a href="{{ route('marketplace.vendor.orders.index', $vendor->slug) }}" class="bh-btn bh-btn--outline">
+            @lang('marketplace::app.vendor.orders.back-btn')
+        </a>
     </div>
-</x-shop::layouts.account>
+
+    <div class="bh-stats">
+        <div class="bh-card bh-card--pad bh-field">
+            <h2 class="bh-h2" style="font-size: 17px">@lang('marketplace::app.vendor.orders.order-status')</h2>
+            <span>@include('marketplace::vendor.orders.status-badge', ['status' => $order->status])</span>
+            <span class="bh-muted">{{ core()->formatDate($order->created_at, 'd M Y, H:i') }}</span>
+        </div>
+
+        @if ($order->shipping_address)
+            <div class="bh-card bh-card--pad bh-field" style="gap: 2px">
+                <h2 class="bh-h2" style="font-size: 17px; margin-bottom: 6px">@lang('marketplace::app.vendor.orders.shipping-address')</h2>
+                <span style="font-weight: 600">{{ $order->shipping_address->first_name }} {{ $order->shipping_address->last_name }}</span>
+                <span>{{ $order->shipping_address->address1 }}</span>
+                @if ($order->shipping_address->address2)
+                    <span>{{ $order->shipping_address->address2 }}</span>
+                @endif
+                <span>{{ $order->shipping_address->city }}, {{ $order->shipping_address->state }} {{ $order->shipping_address->postcode }}</span>
+                <span>{{ $order->shipping_address->country }}</span>
+                @if ($order->shipping_address->phone)
+                    <span dir="ltr" style="text-align: start">{{ $order->shipping_address->phone }}</span>
+                @endif
+            </div>
+        @endif
+    </div>
+
+    <section class="bh-field" style="gap: 12px">
+        <h2 class="bh-h2">@lang('marketplace::app.vendor.orders.your-items')</h2>
+
+        <div class="bh-table-wrap">
+            <table class="bh-table" style="min-width: 720px">
+                <thead>
+                    <tr>
+                        <th scope="col">@lang('marketplace::app.vendor.orders.item-name')</th>
+                        <th scope="col">@lang('marketplace::app.vendor.orders.item-sku')</th>
+                        <th scope="col">@lang('marketplace::app.vendor.orders.vendor-price')</th>
+                        <th scope="col">@lang('marketplace::app.vendor.orders.qty-ordered')</th>
+                        <th scope="col">@lang('marketplace::app.vendor.orders.qty-shipped')</th>
+                        <th scope="col">@lang('marketplace::app.vendor.orders.qty-to-ship')</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($items as $item)
+                        <tr>
+                            <th scope="row">{{ $item->name }}</th>
+                            <td>{{ $item->additional['marketplace']['vendor_sku'] ?? $item->sku }}</td>
+                            <td>{{ core()->formatBasePrice($item->additional['marketplace']['vendor_price'] ?? $item->base_price) }}</td>
+                            <td>{{ (int) $item->qty_ordered }}</td>
+                            <td>{{ (int) $item->qty_shipped }}</td>
+                            <td>{{ (int) $item->qty_to_ship }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="bh-alert bh-alert--info">@lang('marketplace::app.vendor.orders.fulfillment-deferred')</div>
+</x-marketplace::vendor.layout>

@@ -2,6 +2,7 @@
 
 namespace Webkul\Marketplace\Providers;
 
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -104,6 +105,9 @@ class MarketplaceServiceProvider extends ServiceProvider
 
         $this->loadViewsFrom(dirname(__DIR__).'/Resources/views', 'marketplace');
 
+        // <x-marketplace::vendor.layout> and friends resolve to Resources/views/components/*.
+        Blade::anonymousComponentNamespace('marketplace::components', 'marketplace');
+
         $this->loadTranslationsFrom(dirname(__DIR__).'/Resources/lang', 'marketplace');
 
         if ($this->app->runningInConsole()) {
@@ -147,6 +151,27 @@ class MarketplaceServiceProvider extends ServiceProvider
          */
         Event::listen('bagisto.admin.sales.order.list.item.after', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('marketplace::admin.order-items.marketplace-info');
+        });
+
+        /**
+         * BagHub brand layer (C8): font + tokens in <head>, logo and brand
+         * line in both headers, brand strip under the footer. Bagisto's own
+         * hooks only; no core Shop file is edited.
+         */
+        Event::listen('bagisto.shop.layout.head.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::shop.brand.head');
+        });
+
+        Event::listen('bagisto.shop.components.layouts.header.desktop.bottom.logo.before', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::shop.brand.header-logo', ['variant' => 'desktop']);
+        });
+
+        Event::listen('bagisto.shop.components.layouts.header.mobile.logo.before', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::shop.brand.header-logo', ['variant' => 'mobile']);
+        });
+
+        Event::listen('bagisto.shop.layout.footer.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::shop.brand.footer');
         });
 
         Event::listen('bagisto.shop.checkout.cart.summary.grand_total.before', function ($viewRenderEventManager) {

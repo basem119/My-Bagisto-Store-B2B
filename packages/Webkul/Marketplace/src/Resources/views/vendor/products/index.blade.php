@@ -1,40 +1,36 @@
-<x-shop::layouts.account>
-    <x-slot:title>
-        @lang('marketplace::app.vendor.products.title')
-    </x-slot>
+<x-marketplace::vendor.layout :vendor="$vendor" active="products" :title="trans('marketplace::app.vendor.products.title')">
+    <div class="bh-row bh-row--between">
+        <h1 class="bh-h1">@lang('marketplace::app.vendor.products.title')</h1>
 
-    <div class="mx-4 flex-auto max-md:mx-6 max-sm:mx-4">
-        <div class="mb-6 flex items-center justify-between gap-4 max-sm:flex-wrap">
-            <h2 class="text-2xl font-medium max-sm:text-base">@lang('marketplace::app.vendor.products.title')</h2>
+        <a href="{{ route('admin.catalog.products.index') }}" class="bh-btn bh-btn--primary" target="_blank" rel="noopener">
+            @lang('marketplace::app.vendor.products.console-btn')
+        </a>
+    </div>
 
-            <a href="{{ route('admin.catalog.products.index') }}" class="primary-button" target="_blank" rel="noopener">
-                @lang('marketplace::app.vendor.products.console-btn')
-            </a>
-        </div>
+    <div class="bh-card bh-card--pad bh-field" style="gap: 8px">
+        <p class="bh-muted" style="margin: 0">@lang('marketplace::app.vendor.products.console-info')</p>
 
-        <div class="mb-6 rounded-xl border border-zinc-200 p-4 text-sm text-zinc-600">
-            <p class="mb-2">@lang('marketplace::app.vendor.products.console-info')</p>
+        @if ($operators->isEmpty())
+            <div class="bh-alert bh-alert--warn">@lang('marketplace::app.vendor.products.no-console-account')</div>
+        @else
+            <p style="margin: 0">
+                <strong>@lang('marketplace::app.vendor.products.console-accounts'):</strong>
+                <span dir="ltr">{{ $operators->map(fn ($operator) => $operator->admin?->email)->filter()->implode(', ') }}</span>
+            </p>
+        @endif
+    </div>
 
-            @if ($operators->isEmpty())
-                <p class="font-medium text-amber-700">@lang('marketplace::app.vendor.products.no-console-account')</p>
-            @else
-                <p>
-                    @lang('marketplace::app.vendor.products.console-accounts'):
-                    {{ $operators->map(fn ($operator) => $operator->admin?->email)->filter()->implode(', ') }}
-                </p>
-            @endif
-        </div>
-
-        <table class="mb-8 w-full text-left">
+    <div class="bh-table-wrap">
+        <table class="bh-table" style="min-width: 820px">
             <thead>
                 <tr>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.product')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.sku')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.type')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.price')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.stock')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.enabled')</th>
-                    <th class="border-b p-2">@lang('marketplace::app.vendor.products.listing')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.products.product')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.products.sku')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.products.type')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.products.price')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.products.stock')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.products.enabled')</th>
+                    <th scope="col">@lang('marketplace::app.vendor.products.listing')</th>
                 </tr>
             </thead>
 
@@ -43,22 +39,32 @@
                     @php($product = $ownership->product)
 
                     <tr>
-                        <td class="border-b p-2">{{ $product?->name ?? $product?->sku }}</td>
-                        <td class="border-b p-2">{{ $product?->sku }}</td>
-                        <td class="border-b p-2">{{ $product?->type }}</td>
-                        <td class="border-b p-2">{!! $product?->getTypeInstance()->getPriceHtml() !!}</td>
-                        <td class="border-b p-2">{{ $product?->getTypeInstance()->totalQuantity() }}</td>
-                        <td class="border-b p-2">{{ $product?->status ? __('marketplace::app.common.yes') : __('marketplace::app.common.no') }}</td>
-                        <td class="border-b p-2">@lang('marketplace::app.listing-status.'.$ownership->status->value)</td>
+                        <th scope="row">{{ $product?->name ?? $product?->sku }}</th>
+                        <td>{{ $product?->sku }}</td>
+                        <td>{{ $product?->type }}</td>
+                        <td>{!! $product?->getTypeInstance()->getPriceHtml() !!}</td>
+                        <td>{{ $product?->getTypeInstance()->totalQuantity() }}</td>
+                        <td>
+                            <span class="bh-badge bh-badge--{{ $product?->status ? 'yes' : 'no' }}">
+                                {{ $product?->status ? __('marketplace::app.common.yes') : __('marketplace::app.common.no') }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="bh-badge bh-badge--{{ $ownership->status->value === 'active' ? 'listed' : $ownership->status->value }}">
+                                @lang('marketplace::app.listing-status.'.$ownership->status->value)
+                            </span>
+                        </td>
                     </tr>
                 @empty
                     <tr>
-                        <td class="border-b p-2" colspan="7">@lang('marketplace::app.vendor.products.empty')</td>
+                        <td colspan="7" class="bh-empty">@lang('marketplace::app.vendor.products.empty')</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
+    </div>
 
+    <div class="bh-pagination">
         {{ $ownerships->links() }}
     </div>
-</x-shop::layouts.account>
+</x-marketplace::vendor.layout>

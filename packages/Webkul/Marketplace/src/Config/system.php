@@ -30,5 +30,23 @@ return [
                 'validation' => 'required|numeric|min:0|max:100',
             ],
         ],
+    ], [
+        'key' => 'marketplace.storefront',
+        'name' => 'marketplace::app.admin.system.marketplace.storefront.title',
+        'info' => 'marketplace::app.admin.system.marketplace.storefront.info',
+        'icon' => 'settings/store.svg',
+        'sort' => 2,
+        'fields' => [
+            [
+                'name' => 'whatsapp_number',
+                'title' => 'marketplace::app.admin.system.marketplace.storefront.whatsapp-number',
+                'info' => 'marketplace::app.admin.system.marketplace.storefront.whatsapp-number-info',
+                'type' => 'text',
+                'default' => '',
+                'channel_based' => false,
+                'locale_based' => false,
+                'validation' => 'nullable|regex:/^\+?[0-9 ]{8,20}$/',
+            ],
+        ],
     ],
 ];
