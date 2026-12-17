@@ -1,5 +1,6 @@
 @php
-    $brandLogo = \Webkul\Marketplace\Support\Brand::logoUrl();
+    // White logo straight on the navy strip; without it, the wordmark sits on a white tile.
+    $brandLogo = \Webkul\Marketplace\Support\Brand::logoUrl('dark');
     $whatsappUrl = \Webkul\Marketplace\Support\Brand::whatsappUrl();
 @endphp
 
@@ -7,13 +8,20 @@
 <div class="bh-footer" data-baghub-footer>
     <div class="bh-footer__inner">
         <div class="bh-footer__brand">
-            <span class="bh-footer__logo">
-                @if ($brandLogo)
-                    <img src="{{ $brandLogo }}" alt="{{ \Webkul\Marketplace\Support\Brand::NAME }}" width="120" height="40">
-                @else
-                    <span class="bh-wordmark">Bag<span>Hub</span></span>
-                @endif
-            </span>
+            @if ($brandLogo)
+                <img
+                    class="bh-footer__logo-img"
+                    src="{{ $brandLogo }}"
+                    alt="{{ \Webkul\Marketplace\Support\Brand::NAME }}"
+                    width="614"
+                    height="240"
+                    loading="lazy"
+                >
+            @else
+                <span class="bh-footer__logo">
+                    <span class="bh-wordmark" role="img" aria-label="{{ \Webkul\Marketplace\Support\Brand::NAME }}">Bag<span>Hub</span></span>
+                </span>
+            @endif
 
             <span class="bh-footer__text">
                 <strong lang="en">{{ \Webkul\Marketplace\Support\Brand::TAGLINE }}</strong>

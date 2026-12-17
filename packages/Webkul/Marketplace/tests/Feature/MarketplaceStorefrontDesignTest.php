@@ -2,12 +2,16 @@
 
 use Illuminate\Support\Facades\DB;
 use Webkul\B2BSuite\Models\Customer as B2BCustomer;
+use Webkul\Marketplace\Database\Seeders\BagHubStorefrontSeeder;
 use Webkul\Marketplace\Database\Seeders\MarketplaceQaSeeder;
 use Webkul\Marketplace\Enums\VendorStatus;
+use Webkul\Marketplace\Enums\VendorUserRole;
 use Webkul\Marketplace\Models\Vendor;
 use Webkul\Marketplace\Models\VendorAdmin;
 use Webkul\Marketplace\Models\VendorProduct;
 use Webkul\Marketplace\Services\VendorOperatorService;
+use Webkul\Marketplace\Support\Brand;
+use Webkul\Theme\Models\Section;
 use Webkul\Product\Models\Product;
 use Webkul\User\Models\Admin;
 
@@ -81,6 +85,58 @@ it('renders the BagHub brand layer, logo and brand line on the marketplace page'
         ->assertSee('Wholesale Made Simple');
 });
 
+it('uses the BagHub logo files in the header and footer and the BagHub app icons', function () {
+    $response = $this->get(route('marketplace.shop.index'))->assertOk();
+
+    $response
+        ->assertSee(asset('themes/shop/baghub/baghub-logo-horizontal.png'), false)
+        ->assertSee(asset('themes/shop/baghub/baghub-logo-horizontal-white.png'), false)
+        ->assertSee('alt="BagHub"', false)
+        ->assertDontSee('class="bh-wordmark"', false)
+        ->assertSee('rel="apple-touch-icon" href="'.asset('themes/shop/baghub/apple-touch-icon.png').'"', false)
+        ->assertSee('rel="manifest" href="'.route('marketplace.shop.manifest').'"', false);
+
+    $favicon = Brand::favicon();
+
+    expect($favicon)->not->toBeNull();
+
+    $response->assertSee('rel="icon" href="'.$favicon['href'].'"', false);
+
+    $manifest = $this->get(route('marketplace.shop.manifest'))->assertOk()->json();
+
+    expect($manifest['short_name'])->toBe('BagHub')
+        ->and(collect($manifest['icons'])->pluck('sizes')->all())->toBe(['192x192', '512x512']);
+});
+
+it('puts the BagHub banners in the home page carousel, linked to the marketplace', function () {
+    (new BagHubStorefrontSeeder)->run();
+    (new BagHubStorefrontSeeder)->run();
+
+    $carousels = Section::where('channel_id', core()->getDefaultChannel()->id)
+        ->where('type', Section::IMAGE_CAROUSEL)
+        ->get();
+
+    expect($carousels)->toHaveCount(1);
+
+    $slides = $carousels->first()->translate('en')->options['images'];
+
+    expect(collect($slides)->pluck('image')->all())->toBe([
+        'themes/shop/baghub/home-banner-1-desktop.webp',
+        'themes/shop/baghub/home-banner-2-desktop.webp',
+    ])
+        ->and($slides[0]['mobile_image'])->toBe('themes/shop/baghub/home-banner-1-mobile.webp')
+        ->and(collect($slides)->pluck('link')->unique()->all())->toBe(['/marketplace']);
+
+    foreach (['home-banner-1-desktop.webp', 'home-banner-1-mobile.webp', 'home-banner-2-desktop.webp'] as $file) {
+        expect(public_path('themes/shop/baghub/'.$file))->toBeFile();
+    }
+
+    $this->get(route('shop.home.index'))
+        ->assertOk()
+        ->assertSee('themes/shop/baghub/home-banner-1-desktop.webp', false)
+        ->assertSee('data-baghub-banners', false);
+});
+
 // E5: the QA seeder is local-only.
 it('refuses to run the QA seeder in production', function () {
     $originalEnv = app()->environment();
@@ -105,7 +161,7 @@ it('seeds the admin, vendor owner, console account, buyers and vendor-owned prod
 
     expect($admin->role->permission_type)->toBe('all')
         ->and($vendor->status)->toBe(VendorStatus::ACTIVE)
-        ->and($vendor->users()->where('customer_id', $owner->id)->value('role'))->toBe('owner')
+        ->and($vendor->users()->where('customer_id', $owner->id)->value('role'))->toBe(VendorUserRole::OWNER)
         ->and($console->role_id)->toBe(app(VendorOperatorService::class)->vendorRole()->id)
         ->and(VendorAdmin::where('admin_id', $console->id)->value('vendor_id'))->toBe($vendor->id)
         ->and(B2BCustomer::where('email', MarketplaceQaSeeder::COMPANY_BUYER_EMAIL)->value('type'))->toBe('company')

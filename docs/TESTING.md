@@ -58,7 +58,14 @@ They show at `/marketplace`. To see the Arabic, right-to-left storefront, switch
 
 - **Buyer fee:** Admin › Configuration › Marketplace › Financial Settings › Company platform fee rate. It is `0` at MVP (decision D2); the fee line in cart and checkout is hidden while it is 0. Set it above 0 to check that the line appears.
 - **WhatsApp button:** Admin › Configuration › Marketplace › Storefront › WhatsApp number. Empty hides the footer button.
-- **BagHub logo:** put `baghub-logo.svg` (or `.png` / `.webp`) in `public/themes/shop/baghub/`. Until then the header and footer show a text wordmark.
+- **Brand files:** `public/themes/shop/baghub/`. The header uses `baghub-logo-horizontal.png`, the navy footer strip `baghub-logo-horizontal-white.png`. Tab and app icons: `favicon.ico` (falls back to `icon-192.png` while it is missing), `apple-touch-icon.png`, and `icon-192.png` / `icon-512.png` in the web app manifest at `/marketplace/manifest.webmanifest`. A favicon uploaded on the channel in the admin takes priority.
+- **Home page banners:** the QA seeder also runs `BagHubStorefrontSeeder`, which replaces the home page image carousel slides with the two BagHub banners, both linking to `/marketplace`. It holds no accounts, so it can run on its own in any environment:
+
+  ```
+  php artisan db:seed --class="Webkul\Marketplace\Database\Seeders\BagHubStorefrontSeeder"
+  ```
+
+  On phones (up to 767 px wide) banner 1 switches to `home-banner-1-mobile.webp`. Saving the carousel in Admin › Appearance drops that mobile image; run the seeder again to restore it.
 
 ## Automated tests
 

@@ -174,6 +174,16 @@ class MarketplaceServiceProvider extends ServiceProvider
             $viewRenderEventManager->addTemplate('marketplace::shop.brand.footer');
         });
 
+        /**
+         * Home banners: phone image swap for the carousel slides that
+         * BagHubStorefrontSeeder writes (Bagisto's carousel has no mobile image).
+         */
+        Event::listen('bagisto.shop.layout.vue-app-mount.before', function ($viewRenderEventManager) {
+            if (request()->routeIs('shop.home.index')) {
+                $viewRenderEventManager->addTemplate('marketplace::shop.brand.mobile-banner');
+            }
+        });
+
         Event::listen('bagisto.shop.checkout.cart.summary.grand_total.before', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('marketplace::shop.checkout.company-fee');
         });

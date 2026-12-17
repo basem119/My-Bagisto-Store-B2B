@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Webkul\Marketplace\Http\Controllers\Shop\BrandController;
 use Webkul\Marketplace\Http\Controllers\Shop\CartController;
 use Webkul\Marketplace\Http\Controllers\Shop\CreditArrangementController;
 use Webkul\Marketplace\Http\Controllers\Shop\MarketplaceController;
@@ -21,6 +22,9 @@ Route::prefix('marketplace')->middleware(['web', 'theme', 'locale', 'currency'])
      * (vendor/offer/quantity validation), not the route.
      */
     Route::post('cart/add', [CartController::class, 'store'])->name('marketplace.shop.cart.add');
+
+    // BagHub web app manifest (app icons), linked from shop/brand/head.blade.php.
+    Route::get('manifest.webmanifest', [BrandController::class, 'manifest'])->name('marketplace.shop.manifest');
 });
 
 

@@ -1,5 +1,5 @@
 @php
-    $brandLogo = \Webkul\Marketplace\Support\Brand::logoUrl();
+    $brandLogo = \Webkul\Marketplace\Support\Brand::logoUrl('light');
     $isMobile = ($variant ?? 'desktop') === 'mobile';
 @endphp
 
@@ -7,13 +7,18 @@
 <a
     href="{{ route('shop.home.index') }}"
     class="bh-header-brand {{ $isMobile ? 'bh-header-brand--mobile' : '' }}"
-    aria-label="{{ \Webkul\Marketplace\Support\Brand::NAME }}, @lang('marketplace::app.brand.home')"
     data-baghub-logo
 >
     @if ($brandLogo)
-        <img src="{{ $brandLogo }}" alt="{{ \Webkul\Marketplace\Support\Brand::NAME }}" width="132" height="44">
+        <img
+            src="{{ $brandLogo }}"
+            alt="{{ \Webkul\Marketplace\Support\Brand::NAME }}"
+            width="614"
+            height="240"
+            fetchpriority="high"
+        >
     @else
-        <span class="bh-wordmark" aria-hidden="true">Bag<span>Hub</span></span>
+        <span class="bh-wordmark" role="img" aria-label="{{ \Webkul\Marketplace\Support\Brand::NAME }}">Bag<span>Hub</span></span>
     @endif
 
     @unless ($isMobile)

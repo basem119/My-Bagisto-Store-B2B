@@ -84,7 +84,22 @@ $pdo = new PDO(
 
 $firstAdminId = (int) $pdo->query('SELECT MIN(id) FROM admins')->fetchColumn();
 
+/**
+ * Children before parents: the marketplace financial tables restrict deletes
+ * of their orders and vendors, so they go first. Foreign key checks stay on,
+ * so Bagisto's own cascades (invoices, order items, addresses...) still run.
+ */
 $statements = [
+    'DELETE FROM marketplace_payment_allocations',
+    'DELETE FROM marketplace_payment_installments',
+    'DELETE FROM marketplace_payment_plans',
+    'DELETE FROM marketplace_payments',
+    'DELETE FROM marketplace_financial_entries',
+    'DELETE FROM marketplace_financial_transactions',
+    'DELETE FROM marketplace_invoice_financials',
+    'DELETE FROM marketplace_order_item_financials',
+    'DELETE FROM marketplace_order_financials',
+    'DELETE FROM marketplace_company_payment_policies',
     'DELETE FROM marketplace_vendor_admins',
     'DELETE FROM marketplace_ownership_audit_log',
     'DELETE FROM marketplace_vendor_products',

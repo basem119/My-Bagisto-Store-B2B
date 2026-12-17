@@ -143,6 +143,23 @@ body {
 
 .bh-footer__logo img { display: block; height: 40px; width: auto; }
 
+.bh-footer__logo-img { display: block; height: 48px; width: auto; }
+
+/* ---------- Home page banners (BagHubStorefrontSeeder) ----------
+   brand/mobile-banner.blade.php adds .bh-hero to the carousel when it holds
+   BagHub banners. Banner 2 is much wider (4.85:1) than the carousel box
+   (2.74:1), so slides are contained on navy instead of stretched or cropped. */
+
+.bh-hero img {
+    object-fit: contain !important;
+    background: var(--bh-navy);
+}
+
+@media (max-width: 767px) {
+    /* Same ratio as home-banner-1-mobile.webp (800 x 567). */
+    .bh-hero img { aspect-ratio: 800 / 567 !important; height: auto !important; }
+}
+
 .bh-footer__text { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
 
 .bh-footer__text strong { color: var(--bh-white); font-size: 17px; }

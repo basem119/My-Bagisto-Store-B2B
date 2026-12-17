@@ -136,6 +136,9 @@ class MarketplaceQaSeeder extends Seeder
 
         app(ProductOwnershipService::class)->forgetOperatorCache();
 
+        // Home page banners: store content, also safe to run on its own outside QA.
+        $this->call(BagHubStorefrontSeeder::class);
+
         $this->command?->info('BagHub QA data ready. Logins are in docs/TESTING.md.');
     }
 
