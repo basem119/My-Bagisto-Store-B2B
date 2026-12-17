@@ -189,5 +189,18 @@ class MarketplaceServiceProvider extends ServiceProvider
         Event::listen('bagisto.shop.checkout.onepage.payment_methods.after', function ($viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('marketplace::shop.checkout.credit-arrangement');
         });
+
+        /**
+         * Read-only PayByCredit payment plan (term and installments) under the
+         * payment method on the admin order page and the buyer's order page.
+         * Renders nothing for orders without a plan.
+         */
+        Event::listen('bagisto.admin.sales.order.payment-method.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::payment-plan.summary');
+        });
+
+        Event::listen('bagisto.shop.customers.account.orders.view.payment_method_details.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::payment-plan.summary');
+        });
     }
 }

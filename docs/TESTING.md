@@ -26,6 +26,8 @@ The `.test` domain never receives email, so these addresses cannot reach anyone.
 | Admin | `/admin` | `qa-admin@baghub.test` | Full-access Bagisto administrator: vendors, ownership, configuration. |
 | Vendor owner | `/customer/login`, then `/vendor/baghub-qa-vendor/dashboard` | `qa-vendor-owner@baghub.test` | Storefront customer who owns the active vendor **BagHub QA Vendor**. Opens the vendor portal: orders, products, team, profile. |
 | Vendor product console | `/admin` | `qa-vendor-console@baghub.test` | Admin account with the **Marketplace Vendor** role, linked to BagHub QA Vendor. Sees and edits only that vendor's products in Bagisto's product console. |
+| Second vendor owner | `/customer/login`, then `/vendor/baghub-qa-supplier-2/dashboard` | `qa-vendor2-owner@baghub.test` | Owns **BagHub QA Supplier 2**, the second vendor for multi-vendor orders. |
+| Second vendor product console | `/admin` | `qa-vendor2-console@baghub.test` | **Marketplace Vendor** admin account linked to BagHub QA Supplier 2. |
 | Company buyer | `/customer/login` | `qa-company-buyer@baghub.test` | B2B company customer (`type = company`). Use it for marketplace checkout and the buyer fee line. |
 | Plain customer | `/customer/login` | `qa-customer@baghub.test` | Ordinary customer with no company. Use it to check that non-company carts behave (story B2). |
 
@@ -39,6 +41,16 @@ Four simple products, owned by BagHub QA Vendor and listed (`active`), with Engl
 | `QA-BAG-002` | School Backpack 18 inch, Navy | 320 | 200 |
 | `QA-BAG-003` | Travel Duffel Bag 55 cm | 610 | 80 |
 | `QA-BAG-004` | Men's Bifold Wallet, Brown | 140 | 300 |
+
+Three more products owned by **BagHub QA Supplier 2**, so a cart can mix both vendors:
+
+| SKU | English name | Price (EGP) | Stock |
+|---|---|---|---|
+| `QA-SUP-001` | Laptop Messenger Bag 15 inch, Grey | 520 | 90 |
+| `QA-SUP-002` | Canvas Tote Bag, Beige | 180 | 250 |
+| `QA-SUP-003` | Hard-Shell Suitcase 24 inch, Black | 1350 | 40 |
+
+The company buyer has Pay By Credit: an active 20,000 EGP credit limit and a payment policy of up to 90 days and up to 3 installments.
 
 They show at `/marketplace`. To see the Arabic, right-to-left storefront, switch the locale to Arabic in the header (or add `?locale=ar`).
 

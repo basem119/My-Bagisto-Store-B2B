@@ -100,5 +100,5 @@ return [
     /**
      * B2B Suite service provider (must be registered last per official docs).
      */
-    // B2BSuiteServiceProvider::class,
+    B2BSuiteServiceProvider::class,
 ];

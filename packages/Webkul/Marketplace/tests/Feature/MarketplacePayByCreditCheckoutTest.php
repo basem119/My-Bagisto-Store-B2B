@@ -56,6 +56,12 @@ function pbcConfig(string $code, string $value): void
         'created_at'   => now(),
         'updated_at'   => now(),
     ]);
+
+    /**
+     * Bagisto's config repository caches lookups; written directly above,
+     * so drop that cache for the new value to be read.
+     */
+    cache()->flush();
 }
 
 function pbcEnable(): void
@@ -569,4 +575,110 @@ it('does not create an order from a failed, cancelled or repeated Paymob callbac
         ->assertRedirect(route('shop.checkout.cart.index'));
 
     expect(Order::count())->toBe($orders);
+});
+
+// --- Multi-vendor orders and Cash On Delivery -------------------------------
+
+function pbcVendor(string $name): Webkul\Marketplace\Models\Vendor
+{
+    return Webkul\Marketplace\Models\Vendor::create([
+        'name'   => $name,
+        'slug'   => str()->slug($name).'-'.str()->lower(str()->random(6)),
+        'email'  => str()->uuid().'@example.test',
+        'status' => Webkul\Marketplace\Enums\VendorStatus::ACTIVE->value,
+    ]);
+}
+
+function pbcVendorItem(Order $order, Webkul\Marketplace\Models\Vendor $vendor, string $sku, string $total): void
+{
+    Webkul\Sales\Models\OrderItem::create([
+        'order_id'     => $order->id,
+        'sku'          => $sku,
+        'type'         => 'simple',
+        'name'         => $sku,
+        'qty_ordered'  => 1,
+        'price'        => $total,
+        'base_price'   => $total,
+        'total'        => $total,
+        'base_total'   => $total,
+        'product_id'   => null,
+        'product_type' => Webkul\Product\Models\Product::class,
+        'additional'   => [
+            'marketplace' => [
+                'vendor_id'    => $vendor->id,
+                'vendor_name'  => $vendor->name,
+                'vendor_sku'   => $sku,
+                'vendor_price' => $total,
+            ],
+        ],
+    ]);
+}
+
+it('creates one payment plan for the whole multi-vendor order and shows each vendor only its own items', function () {
+    pbcEnable();
+    $company = pbcCustomer('company');
+    $credit = pbcCredit($company, '10000.0000');
+    pbcPolicy($company);
+    $vendorA = pbcVendor('Vendor A');
+    $vendorB = pbcVendor('Vendor B');
+
+    $cart = pbcCart($company, '1980.0000');
+    $service = app(MarketplaceCreditArrangementService::class);
+    $service->remember($cart->id, $service->validate($company, 'payment_terms', 30, 2));
+
+    $order = pbcOrder($company, '1980.0000', cart: $cart);
+    pbcVendorItem($order, $vendorA, 'A-HANDBAG', '450.0000');
+    pbcVendorItem($order, $vendorB, 'B-TOTE', '180.0000');
+    pbcVendorItem($order, $vendorB, 'B-SUITCASE', '1350.0000');
+
+    pbcPlaceOrderListeners($order);
+
+    $plan = PaymentPlan::with('installments')->where('order_id', $order->id)->sole();
+    $vendorOrders = app(Webkul\Marketplace\Services\VendorOrderService::class);
+
+    expect(PaymentPlan::where('order_id', $order->id)->count())->toBe(1)
+        ->and((int) $plan->approved_term_days)->toBe(30)
+        ->and($plan->installments->map(fn ($i) => EgpAmount::toMinorUnits((string) $i->amount))->all())->toBe([99000, 99000])
+        ->and(pbcPurchaseCount($credit, $order))->toBe(1)
+        ->and(EgpAmount::toMinorUnits((string) $credit->fresh()->outstanding_balance))->toBe(EgpAmount::toMinorUnits('1980.0000'))
+        ->and($vendorOrders->getVendorOrderItems($vendorA, $order)->pluck('sku')->all())->toBe(['A-HANDBAG'])
+        ->and($vendorOrders->getVendorOrderItems($vendorB, $order)->pluck('sku')->sort()->values()->all())->toBe(['B-SUITCASE', 'B-TOTE']);
+
+    /**
+     * Admin and buyer see every installment; a vendor sees the term only,
+     * never installment amounts that include other vendors' items.
+     */
+    $full = view('marketplace::payment-plan.summary', ['order' => $order])->render();
+    $vendorView = view('marketplace::payment-plan.summary', ['order' => $order, 'showInstallments' => false])->render();
+
+    expect($full)->toContain('30')->toContain('990.00')
+        ->and($vendorView)->toContain('30')->not->toContain('990.00');
+});
+
+it('places a multi-vendor Cash On Delivery order without credit checks, credit charge or payment plan', function () {
+    pbcEnable();
+    $company = pbcCustomer('company');
+    $credit = pbcCredit($company, '100.0000');
+    pbcPolicy($company);
+    $vendorA = pbcVendor('Vendor A');
+    $vendorB = pbcVendor('Vendor B');
+
+    /**
+     * Far above the 100 EGP credit limit: irrelevant for Cash On Delivery.
+     */
+    $cart = pbcCart($company, '460.0000', 'cashondelivery');
+    CartFacade::shouldReceive('getCart')->andReturn($cart);
+
+    expect(app(EnsureMarketplaceCreditCheckout::class)->handle(pbcPlaceOrderRequest(), fn () => response('passed'))->getContent())->toBe('passed');
+
+    $order = pbcOrder($company, '460.0000', 'cashondelivery', $cart);
+    pbcVendorItem($order, $vendorA, 'A-WALLET', '280.0000');
+    pbcVendorItem($order, $vendorB, 'B-TOTE', '180.0000');
+
+    pbcPlaceOrderListeners($order);
+
+    expect(PaymentPlan::where('order_id', $order->id)->exists())->toBeFalse()
+        ->and(CompanyCreditTransaction::where('order_id', $order->id)->exists())->toBeFalse()
+        ->and(EgpAmount::toMinorUnits((string) $credit->fresh()->outstanding_balance))->toBe(0)
+        ->and(trim(view('marketplace::payment-plan.summary', ['order' => $order])->render()))->toBe('');
 });

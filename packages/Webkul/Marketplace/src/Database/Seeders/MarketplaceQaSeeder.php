@@ -2,6 +2,7 @@
 
 namespace Webkul\Marketplace\Database\Seeders;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -16,6 +17,8 @@ use Webkul\Marketplace\Enums\VendorUserStatus;
 use Webkul\Marketplace\Models\Vendor;
 use Webkul\Marketplace\Models\VendorAdmin;
 use Webkul\Marketplace\Models\VendorUser;
+use Webkul\B2BSuite\Helpers\CreditManager;
+use Webkul\Marketplace\Services\MarketplaceCompanyPaymentPolicyService;
 use Webkul\Marketplace\Services\ProductOwnershipService;
 use Webkul\Marketplace\Services\VendorOperatorService;
 use Webkul\Product\Models\Product;
@@ -54,6 +57,20 @@ class MarketplaceQaSeeder extends Seeder
     public const VENDOR_SLUG = 'baghub-qa-vendor';
 
     /**
+     * Second QA vendor, for multi-vendor orders.
+     */
+    public const VENDOR_TWO_OWNER_EMAIL = 'qa-vendor2-owner@baghub.test';
+
+    public const VENDOR_TWO_CONSOLE_EMAIL = 'qa-vendor2-console@baghub.test';
+
+    public const VENDOR_TWO_SLUG = 'baghub-qa-supplier-2';
+
+    /**
+     * PayByCredit limit (EGP) for the QA company buyer.
+     */
+    public const COMPANY_CREDIT_LIMIT = 20000;
+
+    /**
      * Sample bags owned by the QA vendor: sku => [en name, ar name, price EGP, stock].
      */
     public const PRODUCTS = [
@@ -61,6 +78,15 @@ class MarketplaceQaSeeder extends Seeder
         'QA-BAG-002' => ['School Backpack 18 inch, Navy', 'حقيبة ظهر مدرسية 18 بوصة، كحلي', 320, 200],
         'QA-BAG-003' => ['Travel Duffel Bag 55 cm', 'حقيبة سفر 55 سم', 610, 80],
         'QA-BAG-004' => ['Men\'s Bifold Wallet, Brown', 'محفظة رجالي، بني', 140, 300],
+    ];
+
+    /**
+     * Sample products owned by the second QA vendor.
+     */
+    public const PRODUCTS_TWO = [
+        'QA-SUP-001' => ['Laptop Messenger Bag 15 inch, Grey', 'حقيبة لابتوب 15 بوصة، رمادي', 520, 90],
+        'QA-SUP-002' => ['Canvas Tote Bag, Beige', 'حقيبة قماش، بيج', 180, 250],
+        'QA-SUP-003' => ['Hard-Shell Suitcase 24 inch, Black', 'حقيبة سفر صلبة 24 بوصة، أسود', 1350, 40],
     ];
 
     public function run(): void
@@ -79,10 +105,33 @@ class MarketplaceQaSeeder extends Seeder
 
             $this->seedConsoleAccount($vendor);
 
-            $this->customer(self::COMPANY_BUYER_EMAIL, 'QA', 'Company Buyer', 'company');
+            $ownerTwo = $this->customer(self::VENDOR_TWO_OWNER_EMAIL, 'QA', 'Supplier Two Owner', 'user');
+            $vendorTwo = $this->seedVendor($ownerTwo, self::VENDOR_TWO_SLUG, 'BagHub QA Supplier 2', self::VENDOR_TWO_OWNER_EMAIL);
+
+            $this->seedConsoleAccount($vendorTwo, self::VENDOR_TWO_CONSOLE_EMAIL, 'QA Supplier 2 Console');
+
+            $companyBuyer = $this->customer(self::COMPANY_BUYER_EMAIL, 'QA', 'Company Buyer', 'company');
+            $this->seedCompanyCredit($companyBuyer);
             $this->customer(self::CUSTOMER_EMAIL, 'QA', 'Customer', 'user');
 
-            $this->seedProducts($vendor);
+            /**
+             * `db:seed` unguards every model, which makes Bagisto's own
+             * product update mass-assign request-only keys (channel, locale)
+             * as columns. Product writes go through Bagisto's repository, so
+             * restore the normal guarding just for them.
+             */
+            $wasUnguarded = Model::isUnguarded();
+
+            Model::reguard();
+
+            try {
+                $this->seedProducts($vendor);
+                $this->seedProducts($vendorTwo, self::PRODUCTS_TWO);
+            } finally {
+                if ($wasUnguarded) {
+                    Model::unguard();
+                }
+            }
         });
 
         app(ProductOwnershipService::class)->forgetOperatorCache();
@@ -128,13 +177,43 @@ class MarketplaceQaSeeder extends Seeder
         return $customer;
     }
 
-    protected function seedVendor(B2BCustomer $owner): Vendor
+    /**
+     * PayByCredit for the QA company buyer: the B2B credit feature switched on,
+     * an active 20,000 EGP credit account and an active Marketplace payment
+     * policy (up to 90 days, up to 3 installments). The credit limit is only
+     * (re)set while nothing is owed, so re-running never rewrites history.
+     */
+    protected function seedCompanyCredit(B2BCustomer $company): void
+    {
+        DB::table('core_config')->updateOrInsert(
+            ['code' => 'b2b.credit.settings.active', 'channel_code' => core()->getDefaultChannelCode(), 'locale_code' => null],
+            ['value' => '1', 'created_at' => now(), 'updated_at' => now()],
+        );
+
+        $creditManager = app(CreditManager::class);
+
+        $credit = $creditManager->getOrCreate($company->id);
+
+        if ((float) $credit->outstanding_balance == 0.0) {
+            $creditManager->setLimit($credit, [
+                'credit_limit'         => self::COMPANY_CREDIT_LIMIT,
+                'credit_currency_code' => 'EGP',
+                'allow_exceed_limit'   => false,
+                'status'               => true,
+                'comment'              => 'QA seed',
+            ]);
+        }
+
+        app(MarketplaceCompanyPaymentPolicyService::class)->createOrUpdate($company, 90, true, 3, true);
+    }
+
+    protected function seedVendor(B2BCustomer $owner, string $slug = self::VENDOR_SLUG, string $name = 'BagHub QA Vendor', string $email = self::VENDOR_OWNER_EMAIL): Vendor
     {
         $vendor = Vendor::query()->updateOrCreate(
-            ['slug' => self::VENDOR_SLUG],
+            ['slug' => $slug],
             [
-                'name' => 'BagHub QA Vendor',
-                'email' => self::VENDOR_OWNER_EMAIL,
+                'name' => $name,
+                'email' => $email,
                 'phone' => '+20 100 000 0000',
                 'type' => VendorType::REGULAR->value,
                 'status' => VendorStatus::ACTIVE->value,
@@ -156,14 +235,14 @@ class MarketplaceQaSeeder extends Seeder
      * Product console account: an admin user with the "Marketplace Vendor"
      * role, linked to the vendor so it only sees the vendor's own products.
      */
-    protected function seedConsoleAccount(Vendor $vendor): Admin
+    protected function seedConsoleAccount(Vendor $vendor, string $email = self::VENDOR_CONSOLE_EMAIL, string $name = 'QA Vendor Console'): Admin
     {
         $operators = app(VendorOperatorService::class);
 
-        $admin = Admin::query()->firstOrNew(['email' => self::VENDOR_CONSOLE_EMAIL]);
+        $admin = Admin::query()->firstOrNew(['email' => $email]);
 
         $admin->fill([
-            'name' => 'QA Vendor Console',
+            'name' => $name,
             'password' => bcrypt(self::PASSWORD),
             'role_id' => $operators->vendorRole()->id,
             'status' => 1,
@@ -172,7 +251,7 @@ class MarketplaceQaSeeder extends Seeder
         $link = VendorAdmin::query()->where('admin_id', $admin->id)->first();
 
         if ($link && (int) $link->vendor_id !== (int) $vendor->id) {
-            throw new RuntimeException(self::VENDOR_CONSOLE_EMAIL.' is linked to another vendor; unlink it in the admin first.');
+            throw new RuntimeException($email.' is linked to another vendor; unlink it in the admin first.');
         }
 
         if (! $link) {
@@ -182,14 +261,14 @@ class MarketplaceQaSeeder extends Seeder
         return $admin->refresh();
     }
 
-    protected function seedProducts(Vendor $vendor): void
+    protected function seedProducts(Vendor $vendor, array $catalog = self::PRODUCTS): void
     {
         $products = app(ProductRepository::class);
         $ownership = app(ProductOwnershipService::class);
         $channel = core()->getDefaultChannel();
         $locales = $channel->locales->pluck('code')->all();
 
-        foreach (self::PRODUCTS as $sku => [$nameEn, $nameAr, $price, $stock]) {
+        foreach ($catalog as $sku => [$nameEn, $nameAr, $price, $stock]) {
             $product = Product::query()->where('sku', $sku)->first()
                 ?? $products->create([
                     'type' => 'simple',
