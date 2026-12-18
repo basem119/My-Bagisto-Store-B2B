@@ -137,6 +137,44 @@ it('puts the BagHub banners in the home page carousel, linked to the marketplace
         ->assertSee('data-baghub-banners', false);
 });
 
+it('shows the Arabic banners on the Arabic storefront and the English ones in English', function () {
+    expect(Brand::localizedImage('themes/shop/baghub/home-banner-1-desktop.webp', 'en'))
+        ->toBe('themes/shop/baghub/home-banner-1-desktop.webp')
+        ->and(Brand::localizedImage('themes/shop/baghub/home-banner-1-desktop.webp', 'ar'))
+        ->toBe('themes/shop/baghub/home-banner-1-desktop-ar.webp')
+        ->and(Brand::localizedImage('themes/shop/baghub/no-such-banner.webp', 'ar'))
+        ->toBe('themes/shop/baghub/no-such-banner.webp');
+
+    $arabic = Brand::homeBanners('ar');
+
+    expect(collect($arabic)->pluck('image')->all())->toBe([
+        'themes/shop/baghub/home-banner-1-desktop-ar.webp',
+        'themes/shop/baghub/home-banner-2-desktop-ar.webp',
+    ])->and($arabic[0]['mobile_image'])->toBe('themes/shop/baghub/home-banner-1-mobile-ar.webp');
+
+    foreach (['home-banner-1-desktop-ar.webp', 'home-banner-1-mobile-ar.webp', 'home-banner-2-desktop-ar.webp'] as $file) {
+        expect(public_path('themes/shop/baghub/'.$file))->toBeFile();
+    }
+
+    app(\Webkul\Marketplace\Services\LocalizationSetupService::class)->setup('ar');
+    (new BagHubStorefrontSeeder)->run();
+
+    $section = Section::where('channel_id', core()->getDefaultChannel()->id)
+        ->where('type', Section::IMAGE_CAROUSEL)
+        ->first();
+
+    expect($section->translate('ar')->options['images'][0]['image'])->toBe('themes/shop/baghub/home-banner-1-desktop-ar.webp')
+        ->and($section->translate('en')->options['images'][0]['image'])->toBe('themes/shop/baghub/home-banner-1-desktop.webp');
+
+    $this->get(route('shop.home.index', ['locale' => 'ar']))
+        ->assertOk()
+        ->assertSee('themes/shop/baghub/home-banner-1-desktop-ar.webp', false);
+
+    // The English page is covered by the test above (core() keeps the first
+    // request's locale for the rest of a test, so a second request here
+    // would still render Arabic).
+});
+
 // E5: the QA seeder is local-only.
 it('refuses to run the QA seeder in production', function () {
     $originalEnv = app()->environment();

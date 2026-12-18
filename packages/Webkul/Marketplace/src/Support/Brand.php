@@ -35,7 +35,8 @@ class Brand
      * Home page carousel slides, written by BagHubStorefrontSeeder. Paths are
      * relative to `public/`, like Bagisto's own `storage/...` slide paths.
      * `mobile_image` is BagHub's addition: brand/mobile-banner.blade.php swaps
-     * it in on phones before Vue mounts the carousel.
+     * it in on phones before Vue mounts the carousel. Arabic artwork is picked
+     * by homeBanners().
      */
     public const HOME_BANNERS = [
         [
@@ -50,6 +51,41 @@ class Brand
             'title' => ['en' => 'Bags and accessories from trusted suppliers', 'ar' => 'حقائب وإكسسوارات من موردين موثوقين'],
         ],
     ];
+
+    /**
+     * Home page slides for one locale. Arabic (and any `ar_*` locale) gets the
+     * `-ar` artwork (home-banner-1-desktop-ar.webp etc.) when that file is in
+     * the brand folder; every other locale, or a missing `-ar` file, keeps the
+     * English image.
+     *
+     * @return array<int, array{image: string, mobile_image?: string, link: string, title: array<string, string>}>
+     */
+    public static function homeBanners(string $locale): array
+    {
+        return array_map(function (array $banner) use ($locale) {
+            foreach (['image', 'mobile_image'] as $key) {
+                if (isset($banner[$key])) {
+                    $banner[$key] = self::localizedImage($banner[$key], $locale);
+                }
+            }
+
+            return $banner;
+        }, self::HOME_BANNERS);
+    }
+
+    /**
+     * `dir/name.webp` -> `dir/name-ar.webp` for Arabic when that file exists.
+     */
+    public static function localizedImage(string $path, string $locale): string
+    {
+        if (! preg_match('/^ar(?:[_-]|$)/i', $locale)) {
+            return $path;
+        }
+
+        $arabic = preg_replace('/(\.[a-z0-9]+)$/i', '-ar$1', $path);
+
+        return is_file(public_path($arabic)) ? $arabic : $path;
+    }
 
     /**
      * URL of a file in the brand folder, or null when it is not there.

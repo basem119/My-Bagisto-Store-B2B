@@ -73,7 +73,8 @@ class BagHubStorefrontSeeder extends Seeder
 
     /**
      * Carousel slides in Bagisto's shape (image, link, title) plus BagHub's
-     * `mobile_image`. The title is the image's alt text.
+     * `mobile_image`. The title is the image's alt text. Arabic locales get
+     * the `-ar` artwork.
      */
     protected function slides(string $locale): array
     {
@@ -82,6 +83,6 @@ class BagHubStorefrontSeeder extends Seeder
             'mobile_image' => $banner['mobile_image'] ?? null,
             'link' => $banner['link'],
             'title' => $banner['title'][$locale] ?? $banner['title']['en'],
-        ]), Brand::HOME_BANNERS);
+        ]), Brand::homeBanners($locale));
     }
 }
