@@ -19,6 +19,7 @@ return [
         'system' => [
             'marketplace' => [
                 'title' => 'Marketplace',
+                'info' => 'Marketplace fees, commission and storefront settings.',
                 'financial' => [
                     'title' => 'Financial Settings',
                     'info' => 'Configure the global company fee and default vendor commission.',
@@ -281,5 +282,8 @@ return [
         'no' => 'No',
         'enabled' => 'Enabled',
         'disabled' => 'Disabled',
+    ],
+    'localization' => [
+        'admin-language' => 'Admin language',
     ],
 ];

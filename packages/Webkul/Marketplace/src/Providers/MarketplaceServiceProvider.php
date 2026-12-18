@@ -7,12 +7,17 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Webkul\Core\Core;
 use Webkul\Marketplace\Console\Commands\AuditProductOwnership;
+use Webkul\Marketplace\Console\Commands\SetupLocalization;
+use Webkul\Marketplace\Support\LocaleBasedConfigFields;
+use Webkul\Marketplace\Support\LocalizedCore;
 use Webkul\B2BSuite\Listeners\Order as B2BOrderListener;
 use Webkul\B2BSuite\Payment\PayByCredit;
 use Webkul\Marketplace\Http\Middleware\EnsureMarketplaceCreditCheckout;
 use Webkul\Marketplace\Http\Middleware\EnsureVendorContext;
 use Webkul\Marketplace\Http\Middleware\ScopeVendorOperatorProductConsole;
+use Webkul\Marketplace\Http\Middleware\SetAdminLocale;
 use Webkul\Marketplace\Listeners\AllocateCompanyFeeToInvoice;
 use Webkul\Marketplace\Listeners\ApplyCompanyPlatformFeeToCart;
 use Webkul\Marketplace\Listeners\AssignProductOwnershipOnCreate;
@@ -50,8 +55,26 @@ class MarketplaceServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(dirname(__DIR__).'/Config/admin/acl.php', 'acl');
         $this->mergeConfigFrom(dirname(__DIR__).'/Config/system.php', 'core');
+        $this->mergeConfigFrom(dirname(__DIR__).'/Config/localization.php', 'marketplace.localization');
 
         $this->app->singleton(ProductOwnershipService::class);
+
+        /**
+         * `core()` with locale-aware money formatting (Arabic: 1,980.50 ج.م).
+         * Only formatCurrency() differs from Bagisto's Core.
+         */
+        $this->app->singleton(Core::class, LocalizedCore::class);
+
+        /**
+         * Per-language storefront texts (header offer...), see
+         * marketplace.localization.locale_based_config_fields. Applied once
+         * every provider is registered (Admin defines these fields) and
+         * before any boots, because Bagisto's SystemConfig keeps the first
+         * config('core') it reads, which can happen while providers boot.
+         */
+        $this->app->booting(function () {
+            LocaleBasedConfigFields::apply(config('marketplace.localization.locale_based_config_fields', []));
+        });
 
         /**
          * Same container-rebinding pattern B2B Suite itself uses — the core
@@ -91,6 +114,12 @@ class MarketplaceServiceProvider extends ServiceProvider
         $this->app->make(\Illuminate\Contracts\Http\Kernel::class)
             ->appendMiddlewareToGroup('web', ScopeVendorOperatorProductConsole::class);
 
+        /**
+         * Admin panel language: channel default (Arabic) or ?admin_locale=.
+         */
+        $this->app->make(\Illuminate\Contracts\Http\Kernel::class)
+            ->appendMiddlewareToGroup('web', SetAdminLocale::class);
+
         Route::middleware('web')->group(dirname(__DIR__).'/Routes/web.php');
 
         /**
@@ -111,8 +140,26 @@ class MarketplaceServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(dirname(__DIR__).'/Resources/lang', 'marketplace');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([AuditProductOwnership::class]);
+            $this->commands([AuditProductOwnership::class, SetupLocalization::class]);
         }
+
+        /**
+         * Arabic font in the admin for right-to-left locales.
+         */
+        Event::listen('bagisto.admin.layout.head.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::admin.layouts.arabic-font');
+        });
+
+        Event::listen('bagisto.admin.layout.head', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::admin.layouts.arabic-font');
+        });
+
+        /**
+         * Admin language switch (both the signed-in and the login layouts).
+         */
+        Event::listen('bagisto.admin.layout.body.after', function ($viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('marketplace::admin.layouts.language-switch');
+        });
 
         /**
          * Product ownership (Bagisto's admin product controller events).
