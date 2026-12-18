@@ -111,7 +111,14 @@ class Order extends Model implements OrderContract
      */
     public function getStatusLabelAttribute()
     {
-        return $this->statusLabel[$this->status];
+        /**
+         * BagHub: translated label (the admin order grid's own strings), so
+         * Arabic pages and e-mails don't show "Pending" in English. Falls
+         * back to the English label for a status without a translation.
+         */
+        $key = 'admin::app.sales.orders.index.datagrid.'.str_replace('_', '-', (string) $this->status);
+
+        return trans()->has($key) ? trans($key) : $this->statusLabel[$this->status];
     }
 
     /**

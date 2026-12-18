@@ -4,6 +4,7 @@ return [
     [
         'key' => 'marketplace',
         'name' => 'marketplace::app.admin.system.marketplace.title',
+        'info' => 'marketplace::app.admin.system.marketplace.info',
         'sort' => 90,
     ], [
         'key' => 'marketplace.financial',
